@@ -1,0 +1,134 @@
+"""Figures of the slides (larger type, fewer panels than figures.py)."""
+import json
+import matplotlib.pyplot as plt
+import numpy as np
+import torch
+from figures import AQUA, BLUE, INK, MUTED, ORANGE, VIOLET, ecdf
+
+plt.rcParams.update({"font.size": 9, "axes.labelsize": 9, "axes.titlesize": 9.5, "legend.fontsize": 8,
+                     "xtick.labelsize": 8, "ytick.labelsize": 8, "lines.linewidth": 1.6})
+SIZE = (5.9, 2.45)
+
+
+def save(f, n):
+    f.savefig(f"slides/{n}.pdf")
+    plt.close(f)
+
+
+def fig(n=2, size=SIZE):
+    return plt.subplots(1, n, figsize=size, constrained_layout=True)
+
+
+A = np.load("results/eval_action_L48W20.npz")
+ratio = A["full_Om"][:, 2] / A["full_Om"][:, 0]
+
+
+def oned():
+    d = np.load("results/oned_omegaJ_rotated.npz")
+    zm = 8 * d["zmax"]
+    i = np.argmin(np.abs(zm - 1.0))
+    ph = d["thtrue"][i]
+    o = np.argsort(ph)
+    f, ax = fig()
+    ax[0].plot(ph[o], d["r_e"][i][o], color=ORANGE, label="without the term")
+    ax[0].plot(ph[o], d["r_c"][i][o], color=BLUE, label="with the term")
+    ax[0].set(xlabel=r"true angle $\Omega t$ [rad]", ylabel="angle error [rad]", ylim=(-0.13, 0.21),
+              title=r"one orbit, $z_{\max}=%.1f$ kpc" % zm[i])
+    ax[0].legend(loc="upper right")
+    ax[1].loglog(zm, d["r_e"].std(1), color=ORANGE)
+    ax[1].loglog(zm, d["r_c"].std(1), color=BLUE)
+    ax[1].text(0.05, 1.3e-1, "without", color=INK, fontsize=8)
+    ax[1].text(0.015, 2e-6, "with the term", color=INK, fontsize=8)
+    ax[1].set(xlabel=r"$z_{\max}$ [kpc]", ylabel="rms angle error [rad]", ylim=(1e-8, 1), title="all held-out orbits")
+    save(f, "oned")
+
+
+def training():
+    h = torch.load("results/heldout.pt")
+    toy = (h["K0"].std(1, unbiased=False) / h["Eref"]).numpy()
+    f, ax = fig()
+    for L, c in ((12, AQUA), (24, ORANGE), (48, BLUE)):
+        g = json.load(open("results/energy_L48W20.json" if L == 48 else f"results/depth_L{L}W20.json"))
+        l = np.array(g["log"])
+        ax[0].loglog(l[1:, 0], l[1:, 3], color=c, label="%d layers" % L)
+    ax[0].axhline(np.median(toy), color=MUTED, lw=1, ls="--")
+    ax[0].text(5, np.median(toy) * 0.7, "toy", color=MUTED, fontsize=8)
+    ax[0].set(xlabel="LM iteration", ylabel=r"median rms $\delta H/(E-E_c)$", title="depth helps", ylim=(6e-5, 4.5e-3))
+    ax[0].legend(loc="upper right", ncol=2, columnspacing=1)
+    ecdf(ax[1], toy, color=MUTED, label="toy")
+    for n, c, lab in (("energy", BLUE, "energy loss"), ("action", VIOLET, "action-weighted")):
+        ecdf(ax[1], torch.load(f"results/{n}_L48W20.pt", weights_only=False)["per_torus"].numpy(), color=c, label=lab)
+    ax[1].set(xscale="log", xlabel=r"rms $\delta H/(E-E_c)$", ylabel="fraction of tori", title="128 held-out tori, 48 layers",
+              ylim=(-0.03, 1.55), yticks=[0, 0.25, 0.5, 0.75, 1])
+    ax[1].legend(loc="upper left")
+    save(f, "training")
+
+
+def angles():
+    ok = (np.abs(ratio - 1) > 0.12) & (np.abs(ratio - 1.5) > 0.06)
+    i = np.flatnonzero(ok)[np.argsort(A["full_dth"][ok, 0, 2])[ok.sum() // 2]]
+    t = A["t"][i] * A["full_Om"][i, 0] / (2 * np.pi)
+    s = t < 4
+    f, ax = fig(size=(5.9, 2.5))
+    for a, j, v, c, lab, nm in ((0, 2, "frozen", ORANGE, "without the parameter term", r"\theta_z"),
+                                (1, 1, "nolift", AQUA, r"without the $\phi$ lift", r"\theta_\phi")):
+        ax[a].plot(t[s], 1e3 * A[v + "_e"][i, j][s], color=c, label=lab)
+        ax[a].plot(t[s], 1e3 * A["toy_e"][i, j][s], color=MUTED, label="toy alone")
+        ax[a].plot(t[s], 1e3 * A["full_e"][i, j][s], color=BLUE, label="full map")
+        lo, hi = ax[a].get_ylim()
+        ax[a].set_ylim(lo, hi + 0.62 * (hi - lo))
+        ax[a].set(xlabel="radial periods", ylabel=r"error in $%s$ [$10^{-3}$ rad]" % nm)
+        ax[a].set_yticks([y for y in ax[a].get_yticks() if lo <= y <= hi])
+        ax[a].set_ylim(lo, hi + 0.62 * (hi - lo))
+        ax[a].legend(loc="upper right")
+    save(f, "angles")
+
+
+def orbit():
+    from evaluate import Map
+    M, M0 = Map("results/action_L48W20.pt"), Map()
+    J0 = A["J"]
+    i = np.argmin(np.abs(J0[0] - 0.06) / 0.05 + np.abs(J0[1] - 1.0) / 0.4 + np.abs(J0[2] - 0.06) / 0.04 + 99 * (np.abs(ratio - 1) < 0.08))
+    J = J0[:, i]
+    R, vR, z, vz, ph = A["orb"][i]
+    f, ax = fig()
+    ax[0].plot(8 * R, 8 * z, ".", ms=1.8, color=MUTED, label="integrated orbit")
+    g = np.linspace(0, 2 * np.pi, 400)
+    for k in range(4):
+        x = M.forward(np.repeat(J[:, None], 400, 1), np.array([g, 0 * g, 0 * g + k * np.pi / 2]))
+        ax[0].plot(8 * x[0], 8 * x[2], color=BLUE, lw=1.2, label=r"model, $\theta_z$ const" if k == 0 else None)
+    lo, hi = ax[0].get_ylim()
+    ax[0].set(xlabel="$R$ [kpc]", ylabel="$z$ [kpc]", ylim=(lo, hi + 0.45 * (hi - lo)))
+    ax[0].set_yticks([y for y in ax[0].get_yticks() if lo <= y <= hi])
+    ax[0].set_ylim(lo, hi + 0.45 * (hi - lo))
+    ax[0].legend(loc="upper right")
+    t = A["t"][i] * A["full_Om"][i, 0] / (2 * np.pi)
+    s = t < 6
+    for m, c, lab in ((M0, MUTED, "toy"), (M, BLUE, "flow")):
+        JJ, _ = m.inverse(R, vR, z, vz, ph, np.full(len(R), J[1]))
+        ax[1].plot(t[s], JJ[2][s] / J[2] - 1, color=c, lw=1.2, label=lab)
+    lo, hi = ax[1].get_ylim()
+    ax[1].set(xlabel="radial periods", ylabel=r"$J_z/J_{z,0}-1$", ylim=(lo, hi + 0.25 * (hi - lo)))
+    ax[1].legend(loc="upper right", ncol=2)
+    print("orbit", J, "Oz/OR", ratio[i], "scatter toy, flow", A["toy_dJ"][i], A["full_dJ"][i])
+    save(f, "orbit")
+
+
+def resonances():
+    q = np.load("results/reference.npz")
+    ref = np.max((q["Jref"].std(2) / q["J"])[[0, 2]], axis=0)
+    f, ax = fig(1, (5.9, 2.6))
+    for x, n in ((1.0, "1:1"), (1.5, "3:2")):
+        ax.axvline(x, color=MUTED, lw=0.8, ls=":")
+        ax.text(x + 0.008, 4e-9, n, color=MUTED, fontsize=8)
+    for y, c, m, lab in ((np.max(A["toy_dJ"][:, [0, 2]], 1), MUTED, "o", "toy"), (np.max(A["full_dJ"][:, [0, 2]], 1), BLUE, "o", "flow"),
+                         (ref, ORANGE, "^", "adiabatic reference")):
+        ax.semilogy(ratio, y, m, ms=4.5, color=c, mec="white", mew=0.5, label=lab)
+    ax.set(xlabel=r"$\Omega_z/\Omega_R$", ylabel=r"scatter $\delta J/J$ along the orbit", ylim=(1.5e-9, 2))
+    ax.legend(loc="upper right", ncol=3)
+    save(f, "resonances")
+
+
+if __name__ == "__main__":
+    for g in (oned, training, angles, orbit, resonances):
+        g()

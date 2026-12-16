@@ -12,6 +12,8 @@ term of the angle, the Lz lift), the 1D test, the 3D results, and what is left t
 | `train.py`, `evaluate.py`, `reference.py` | 3D training, tests on integrated orbits, independent actions |
 | `backend_demo.py` | the whole 6D map in torch, differentiated |
 | `figures.py`, `texnumbers.py` | figures and every number in the write-up, from `results/` |
+| `slides/slides.pdf`, `slidefigs.py` | the slides and their figures |
+| `rebuild.sh` | remakes numbers, figures, write-up and slides from `results/` |
 | `h100_job.sh` | deep float64 run on a cluster |
 
 Training needs only torch and numpy, because the toy's points are stored in `results/*.pt`:
