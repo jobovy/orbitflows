@@ -163,15 +163,28 @@ class LM:
     Points are grouped in tori: arrays (NJ*Nth, ...) ordered torus by torus.
     residual r = (K - <K>_torus)/Eref/sqrt(N)."""
 
-    def __init__(self, flow, X, p, Lz, Eref, Nth, target, chunk=20000, jac_dtype=torch.float64):
+    def __init__(self, flow, X, p, Lz, Eref, Nth, target, chunk=20000, jac_dtype=torch.float64,
+                 weight=None):
+        """weight (NJ, Nth//2 + 1): factors of the residual's harmonics along
+        the angle lattice (action_weight); None is the plain energy variance"""
+        self.weight = weight
         self.f, self.X, self.p, self.Lz, self.Nth, self.tg = flow, X, p, Lz, Nth, target
         self.Eref = Eref
         self.chunk = max(1, chunk // Nth) * Nth
         self.lam, self.N, self.jd = 1e-3, len(X), jac_dtype
 
-    def _res(self, K, Eref):
+    def _filter(self, r, i):
+        """apply the harmonic weights to r, (tori, Nth, ...), from torus i on"""
+        if self.weight is None:
+            return r
+        w = self.weight[i : i + len(r)].to(r.dtype)
+        w = w.reshape(*w.shape, *([1] * (r.ndim - 2)))
+        return torch.fft.irfft(torch.fft.rfft(r, dim=1) * w, n=self.Nth, dim=1)
+
+    def _res(self, K, Eref, i=0):
         K = K.reshape(-1, self.Nth)
-        return ((K - K.mean(1, keepdim=True)) / Eref[:, None]).reshape(-1) / math.sqrt(self.N)
+        r = (K - K.mean(1, keepdim=True)) / Eref[:, None]
+        return self._filter(r, i).reshape(-1) / math.sqrt(self.N)
 
     def residual(self, theta=None):
         out = []
@@ -179,7 +192,7 @@ class LM:
             s = slice(i, i + self.chunk)
             X, p, _ = self.f.apply(self.X[s], self.p[s], self.Lz[s], theta=theta)
             K = self.tg.K(X, p, self.Lz[s])
-            out.append(self._res(K, self.Eref[i // self.Nth : (i + self.chunk) // self.Nth]))
+            out.append(self._res(K, self.Eref[i // self.Nth : (i + self.chunk) // self.Nth], i // self.Nth))
         return torch.cat(out)
 
     def normal(self, r):
@@ -200,6 +213,9 @@ class LM:
             J = J.reshape(-1, self.Nth, P)
             J = J - J.mean(1, keepdim=True)
             J *= 1 / (E[:, None, None] * math.sqrt(self.N))
+            if self.weight is not None:  # in blocks: the FFT needs memory
+                for j in range(0, len(J), 16):
+                    J[j : j + 16] = self._filter(J[j : j + 16], i // self.Nth + j)
             J = J.reshape(-1, P)
             g += (J.T @ r[s].to(jd)).double()
             A += (J.T @ J).double()
@@ -248,7 +264,25 @@ class LM:
             X, p, _ = self.f.apply(self.X[s], self.p[s], self.Lz[s], theta=th)
             K, kX, kp = self.tg.K(X.detach(), p.detach(), self.Lz[s], grad=True)
             E = self.Eref[i // self.Nth : (i + self.chunk) // self.Nth]
-            vv = v[s].reshape(-1, self.Nth)
+            vv = self._filter(v[s].reshape(-1, self.Nth), i // self.Nth)
             vv = ((vv - vv.mean(1, keepdim=True)) / E[:, None]).reshape(-1, 1) / math.sqrt(self.N)
             tot += torch.autograd.grad((X * (vv * kX)).sum() + (p * (vv * kp)).sum(), th)[0]
         return tot.reshape(-1).detach()
+
+
+def action_weight(Om_R, Om_z, Nth, gen, eps=0.1, kmax=64):
+    """Weights that turn the energy residual into the action error (Eq. 7 of the
+    draft): f_k = |k| Om_R / max(|k.Om|, eps Om_R), for the harmonics k = (a, 2b)
+    on the lattice theta_R = 2 pi i/n, theta_z = pi gen i/n, on which k has the
+    index m = a + b gen mod n; each m stands for its k of smallest |k|."""
+    best = {}
+    for a in range(-kmax, kmax + 1):
+        for b in range(-kmax // 2, kmax // 2 + 1):
+            m, q = (a + b * gen) % Nth, a * a + 4 * b * b
+            if m <= Nth // 2 and (m not in best or q < best[m][0]):
+                best[m] = (q, a, 2 * b)
+    k = torch.tensor([best[m][1:] for m in range(Nth // 2 + 1)], dtype=torch.float64, device=Om_R.device)
+    kO = (k[:, 0] * Om_R[:, None] + k[:, 1] * Om_z[:, None]).abs()
+    f = torch.sqrt((k**2).sum(1)) * Om_R[:, None] / torch.maximum(kO, eps * Om_R[:, None])
+    f[:, 0] = 0.0
+    return f

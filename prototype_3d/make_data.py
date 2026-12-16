@@ -37,10 +37,13 @@ def tori(n, offset, seed=None):
     return f(x[:, 1], JR), LZ[0] * (LZ[1] / LZ[0]) ** x[:, 0], f(x[:, 2], JZ)
 
 
+GEN = {64: 19, 128: 47, 144: 55, 256: 75, 512: 149, 1024: 275, 2048: 789}  # lattice generators
+
+
 def angles(n, shift=(0.5, 0.5), half=True):
     """rank-1 lattice on the (theta_R, theta_z) torus; with half=True theta_z
     only covers [0, pi): the flow and the toy are exactly mirror symmetric"""
-    a = {64: 19, 128: 47, 144: 55, 256: 75, 512: 149, 1024: 275, 2048: 789}[n]
+    a = GEN[n]
     i = np.arange(n)
     th = 2 * np.pi * np.stack([((i + shift[0]) / n) % 1, (i * a / n + shift[1] / n) % 1])
     return (th * [[1], [0.5]]) if half else th
@@ -72,7 +75,8 @@ if __name__ == "__main__":
     d = dataset(fam, *tr, angles(int(sys.argv[2])))
     small = {k: d[k].clone() for k in ("X", "p", "Lz", "Eref", "J")}
     small["Lz"] = torch.as_tensor(tr[1].copy())  # per torus
-    torch.save(dict(small, Nth=d["Nth"]), sys.argv[3])
+    small["Om"] = torch.as_tensor(np.array(fam.Freqs(*tr))[[0, 2]].T.copy())  # Om_R, Om_z of the toy
+    torch.save(dict(small, Nth=d["Nth"], gen=GEN[d["Nth"]]), sys.argv[3])
     h = dataset(fam, *tori(128, 0, seed=99), angles(512, shift=(0.1, 0.77)))
     torch.save(h, "results/heldout.pt")
     for n, e in (("train", d), ("held-out", h)):

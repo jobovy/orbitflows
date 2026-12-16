@@ -3,12 +3,12 @@ import argparse
 import json
 import time
 import torch
-from symflow import LM, Flow
+from symflow import LM, Flow, action_weight
 from potential import Axi3D
 
 ap = argparse.ArgumentParser()
 ap.add_argument("out")
-ap.add_argument("--data", default="results/train512.pt")
+ap.add_argument("--data", default="results/train512x512.pt")
 ap.add_argument("--held", default="results/heldout.pt")
 ap.add_argument("--L", type=int, default=12)
 ap.add_argument("--W", type=int, default=48)
@@ -19,6 +19,7 @@ ap.add_argument("--iters", type=int, default=10**9)
 ap.add_argument("--device", default="cpu")
 ap.add_argument("--jac32", action="store_true", help="accumulate the normal matrix in float32")
 ap.add_argument("--chunk", type=int, default=8192)
+ap.add_argument("--eps", type=float, default=0.0, help="> 0: action-weighted loss with this floor of |k.Om|/Om_R")
 ap.add_argument("--resume", default="")
 ap.add_argument("--every", type=int, default=10)
 A = ap.parse_args()
@@ -40,8 +41,9 @@ if A.resume:
 else:
     flow = Flow(A.L, A.W, 2, [1.4, 2.5], [(1.0, 8.0), (2.0, 40.0)], lz=(m, hw),
                 seed=A.seed, a0=1e-6, device=dev, frames=A.frames)
+wt = action_weight(d["Om"][:, 0], d["Om"][:, 1], d["Nth"], d["gen"], A.eps) if A.eps > 0 else None
 lm = LM(flow, d["X"], d["p"], d["Lz"], d["Eref"], d["Nth"], tg, chunk=A.chunk,
-        jac_dtype=torch.float32 if A.jac32 else torch.float64)
+        jac_dtype=torch.float32 if A.jac32 else torch.float64, weight=wt)
 if A.resume:
     lm.lam = ck["lam"]
 
