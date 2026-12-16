@@ -12,6 +12,8 @@ SIZE = (5.9, 2.45)
 
 def save(f, n):
     f.savefig(f"slides/{n}.pdf")
+    if n == "refine":
+        f.savefig(f"figs/{n}.pdf")  # also in the write-up
     plt.close(f)
 
 
@@ -114,21 +116,51 @@ def orbit():
     save(f, "orbit")
 
 
+def refine():
+    """what the refinement does to the actions: one orbit, and all 64"""
+    from evaluate import Map
+    from refine import Refine
+    M = Map("results/action_L48W20.pt")
+    J0 = A["J"]
+    i = np.argmin(np.abs(J0[0] - 0.06) / 0.05 + np.abs(J0[1] - 1.0) / 0.4 + np.abs(J0[2] - 0.06) / 0.04 + 99 * (np.abs(ratio - 1) < 0.08))
+    R, vR, z, vz, ph = A["orb"][i]
+    JJ, th = M.inverse(R, vR, z, vz, ph, np.full(len(R), J0[1, i]))
+    J2, _ = Refine(M, A["full_Jm"][i : i + 1].T, 256)(0, JJ, th)
+    t = A["t"][i] * A["full_Om"][i, 0] / (2 * np.pi)
+    s = t < 6
+    f, ax = fig()
+    ax[0].plot(t[s], 1e4 * (JJ[2][s] / JJ[2].mean() - 1), color=BLUE, lw=1.2, label="flow")
+    ax[0].plot(t[s], 1e4 * (J2[2][s] / J2[2].mean() - 1), color=ORANGE, lw=1.6, label="flow + refinement")
+    lo, hi = ax[0].get_ylim()
+    ax[0].set(xlabel="radial periods", ylabel=r"$J_z/\langle J_z\rangle-1$ [$10^{-4}$]", ylim=(lo, hi + 0.3 * (hi - lo)), title="one orbit")
+    ax[0].legend(loc="upper right", ncol=2, columnspacing=1)
+    F, T = np.load("results/refine_action_L48W20_n256.npz"), np.load("results/refine_toy_n256.npz")
+    for d, k, c, ls, lab in ((T, "before", MUTED, "-", "toy"), (T, "refined", MUTED, "--", "toy + refinement"),
+                             (F, "before", BLUE, "-", "flow"), (F, "refined", ORANGE, "-", "flow + refinement")):
+        ecdf(ax[1], d[k][:, :2].max(1), color=c, ls=ls, label=lab)
+    ax[1].set(xscale="log", xlabel=r"scatter $\delta J/J$ along the orbit", ylabel="fraction of orbits", title="64 orbits",
+              ylim=(-0.03, 1.75), yticks=[0, 0.25, 0.5, 0.75, 1])
+    ax[1].legend(loc="upper left", ncol=2, columnspacing=0.8, handlelength=1.5)
+    save(f, "refine")
+
+
 def resonances():
     q = np.load("results/reference.npz")
+    F = np.load("results/refine_action_L48W20_n256.npz")["refined"][:, :2].max(1)
     ref = np.max((q["Jref"].std(2) / q["J"])[[0, 2]], axis=0)
     f, ax = fig(1, (5.9, 2.6))
     for x, n in ((1.0, "1:1"), (1.5, "3:2")):
         ax.axvline(x, color=MUTED, lw=0.8, ls=":")
         ax.text(x + 0.008, 4e-9, n, color=MUTED, fontsize=8)
-    for y, c, m, lab in ((np.max(A["toy_dJ"][:, [0, 2]], 1), MUTED, "o", "toy"), (np.max(A["full_dJ"][:, [0, 2]], 1), BLUE, "o", "flow"),
-                         (ref, ORANGE, "^", "adiabatic reference")):
+    for y, c, m, lab in ((np.max(A["toy_dJ"][:, [0, 2]], 1), MUTED, "o", "toy"), (np.max(A["full_dJ"][:, [0, 2]], 1), BLUE, "o", "flow"), (F, ORANGE, "o", "flow + refinement"),
+                         (ref, INK, "^", "reference")):
         ax.semilogy(ratio, y, m, ms=4.5, color=c, mec="white", mew=0.5, label=lab)
     ax.set(xlabel=r"$\Omega_z/\Omega_R$", ylabel=r"scatter $\delta J/J$ along the orbit", ylim=(1.5e-9, 2))
-    ax.legend(loc="upper right", ncol=3)
+    ax.legend(loc="upper right", ncol=4, columnspacing=1, handletextpad=0.2)
     save(f, "resonances")
 
 
 if __name__ == "__main__":
-    for g in (oned, training, angles, orbit, resonances):
-        g()
+    import sys
+    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances"):
+        globals()[g]()

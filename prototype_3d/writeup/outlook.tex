@@ -1,7 +1,7 @@
 \section{What is left, and suggestions}
 \begin{enumerate}\itemsep1pt
-\item \textbf{Precision.} The flow is far from the precision of one dimension ($\sim10^{-6}$ here, $10^{-8}$ in the draft). Linear fits of the first-order generator with random ridges improve only slowly with their number, and other kinds of units (products, Gaussian envelopes) do no better, nor does the point transformation
-$z\to\sinh^{-1}(z/b)$. The target is sharp where inclined orbits cross the thin disc. More layers and longer training are the obvious next step (H100s, float64); an exactly canonical refinement stage as in Section~3.4 of the draft, with a small-divisor cut, is the other.
+\item \textbf{The refinement as a full map.} A larger flow alone is not the way to precision: 48 and 72 layers give nearly the same actions. The refinement should become the time-one map of $W$, which is
+exactly canonical and has an inverse, and $W$ should be stored or fitted as a function of $\mathbf J$, so that it does not cost a grid of angles for every torus. The target is sharp where inclined orbits cross the thin disc, which is why the grid has to be fine.
 \item \textbf{Resonances.} Orbits trapped by the 1:1 or 3:2 resonance have no torus of the toy's topology. No flow of this kind can represent them, and they should be excluded from training or reported separately.
 \item \textbf{A loss for the angles.} The angle error depends on $\partial H_{\mathbf k}/\partial\mathbf J$, so penalizing differences of the residual between neighbouring tori should help $\theta_z$ most. Not tried.
 \item \textbf{The angle gauge.} The loss leaves a twist $\boldsymbol\theta\to\boldsymbol\theta+\partial g/\partial\mathbf J$ free. The map is canonical for any $g$, but to compare angles with other codes $g$ has to be fixed, e.g.\ by $p_R=0$, $z=0$ at $\theta_R=\theta_z=0$. We did not do this.
@@ -17,6 +17,7 @@ $z\to\sinh^{-1}(z/b)$. The target is sharp where inclined orbits cross the thin 
 \texttt{run\_1d.py} & Section~\ref{sec:res1d}\\
 \texttt{train.py}, \texttt{evaluate.py} & training and the tests of Section~\ref{sec:res3d}\\
 \texttt{reference.py} & actions from the adiabatic transformation\\
+\texttt{refine.py} & the first-order refinement of Section~\ref{sec:refine}\\
 \texttt{backend\_demo.py} & the whole map in \texttt{torch} with galpy v2, differentiated\\
 \texttt{figures.py}, \texttt{texnumbers.py} & figures, and every number quoted from the result files
 \end{tabular}

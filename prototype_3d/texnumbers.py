@@ -51,6 +51,12 @@ m = np.max((ref["Jref"].std(2) / ref["J"])[[0, 2]], axis=0)
 e = np.abs(d["full_Jm"].T / ref["Jref"].mean(2) - 1)
 D.update(refSix=str((m < 1e-6).sum()), refFive=str((m < 1e-5).sum()), refBad=str((m > 1e-3).sum()), refNear=sci(np.median(m[near])),
          refFlowNear=sci(np.median(np.max(d["full_dJ"][near][:, [0, 2]], axis=1))), refMR=sci(np.median(e[0, ~near])), refMz=sci(np.median(e[2, ~near])))
+for tag, fn in (("RfF", "refine_action_L48W20_n256"), ("RfFc", "refine_action_L48W20"), ("RfT", "refine_toy_n256"), ("RfTc", "refine_toy")):
+    g = json.load(open(f"results/{fn}.json"))
+    for lab, l in (("all", ""), ("far", "far"), ("near", "near")):
+        for v, u in ((v, "B" if v == "before" else "A") for v in ("before", "refined") if f"{v} {lab}" in g):
+            for q, x in zip(("JR", "Jz", "thR", "thp", "thz"), g[f"{v} {lab}"]):
+                D[f"{tag}{u}{q}{l}"] = sci(x)
 with open("writeup/numbers.tex", "w") as f:
     for k, v in D.items():
         f.write("\\newcommand{\\n%s}{%s}\n" % (k, v))

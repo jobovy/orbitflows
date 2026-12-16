@@ -89,3 +89,34 @@ The toy's own frequencies are off by \nActOmTR, \nActOmTp\ and \nActOmTz. The er
 \end{figure}
 
 \textbf{An independent reference.} galpy's \texttt{actionAngleAdiabaticApprox}, started from the same toy family, gives actions that are constant to $10^{-5}$ (rms, relative) along \nrefFive\ of the 64 orbits, and to $10^{-6}$ along \nrefSix. \input{refpar}
+
+\subsection{A canonical refinement after the flow}\label{sec:refine}
+On the flow's tori $H$ still depends weakly on the angles, $H=H_0(\mathbf J)+\sum_{\mathbf k}H_{\mathbf k}(\mathbf J)\,e^{i\mathbf k\cdot\boldsymbol\theta}$. First-order canonical perturbation theory removes the sum, with no training:
+\begin{equation}
+W=\sum_{|\mathbf k\cdot\mathbf\Omega|>0.05\,\Omega_R}\frac{H_{\mathbf k}\,e^{i\mathbf k\cdot\boldsymbol\theta}}{i\,\mathbf k\cdot\mathbf\Omega},\qquad
+\mathbf J'=\mathbf J+\frac{\partial W}{\partial\boldsymbol\theta},\qquad\boldsymbol\theta'=\boldsymbol\theta-\frac{\partial W}{\partial\mathbf J}.
+\end{equation}
+$H_{\mathbf k}$ is the Fourier transform of $H$ on a grid of $(\theta_R,\theta_z)$ on the torus of the orbit's mean action, and $\partial W/\partial\mathbf J$ is a difference between neighbouring tori. This has the role of the refinement
+in Section~3.4 of the draft. As coded it is canonical to first order only, and it is applied only in the direction $(\mathbf x,\mathbf v)\to(\mathbf J,\boldsymbol\theta)$.
+
+\begin{table}[h]\centering
+\caption{The refinement: medians over the same 64 orbits (all, resonant ones included).}\label{tab:refine}
+\begin{tabular}{lccccc}\toprule
+ & $\delta J_R/J_R$ & $\delta J_z/J_z$ & $\delta\theta_R$ & $\delta\theta_\phi$ & $\delta\theta_z$\\\midrule
+toy alone & \nActTJR & \nActTJz & \nActTthR & \nActTthp & \nActTthz\\
+toy, refined ($128^2$ angles) & \nRfTcAJR & \nRfTcAJz & \nRfTcAthR & \nRfTcAthp & \nRfTcAthz\\
+toy, refined ($256^2$) & \nRfTAJR & \nRfTAJz & \nRfTAthR & \nRfTAthp & \nRfTAthz\\\midrule
+flow, 48 layers & \nActFJR & \nActFJz & \nActFthR & \nActFthp & \nActFthz\\
+flow, 72 layers (\nBigIt{} iterations) & \nBigFJR & \nBigFJz & \nBigFthR & \nBigFthp & \nBigFthz\\
+flow, 48 layers, refined ($128^2$) & \nRfFcAJR & \nRfFcAJz & \nRfFcAthR & \nRfFcAthp & \nRfFcAthz\\
+flow, 48 layers, refined ($256^2$) & \nRfFAJR & \nRfFAJz & \nRfFAthR & \nRfFAthp & \nRfFAthz\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\textwidth]{../figs/refine.pdf}
+\caption{Left: $J_z$ along one orbit, with the flow and after the refinement. Right: distribution of the larger of the $J_R$ and $J_z$ scatter over the 64 orbits.}\label{fig:refine}
+\end{figure}
+Table~\ref{tab:refine} and Figure~\ref{fig:refine} show three things. The refinement gains much more than further layers do. What remains is of second order in $H_{\mathbf k}$, so the flow is needed: the refined flow is about 20 times better in the actions than the refined toy.
+For the toy a finer grid changes nothing, because the second order dominates; for the flow it still helps, so the sampling of the angles is the limit there. Near the resonances (the same 20 orbits as before) the actions improve from \nRfFBJRnear\ to \nRfFAJRnear\ ($J_R$) and from
+\nRfFBJznear\ to \nRfFAJznear\ ($J_z$), but orbits that are trapped stay wrong.
