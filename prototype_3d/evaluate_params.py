@@ -1,5 +1,5 @@
 """Orbits in held-out potentials (disc mass, scale length, height) against the
-conditional flow.  Usage: evaluate_params.py rebuilt|fixed CK OUT"""
+conditional flow.  Usage: evaluate_params.py rebuilt|fixed CK OUT [grid of the refinement]"""
 import json
 import pickle
 import sys
@@ -11,6 +11,7 @@ from galpy.orbit import Orbit
 from evaluate import line, tn
 from make_data import angles, family
 from make_data_params import pot
+from refine import Refine
 from potential import Axi3D
 from symflow import Flow
 from toy import Toy
@@ -68,17 +69,18 @@ class PMap:
 
 if __name__ == "__main__":
     kind, ck, out = sys.argv[1:4]
+    NG = int(sys.argv[4]) if len(sys.argv) > 4 else 128
     h = torch.load(f"results/par_{kind}_held.pt")
     t0 = time.time()
     J, lam, ip = h["J"].numpy(), h["Lz"][:, 1:].numpy(), h["ipot"].numpy()
     rng = np.random.default_rng(3)
-    R = {v: dict(dJ=[], dth=[], Om=[]) for v in ("toy", "flow")}
+    R = {v: dict(dJ=[], dth=[], Om=[]) for v in ("toy", "flow", "refined")}
     OK, sy, used, tr = [], [], [], []
     for i in np.unique(ip):
         s = np.flatnonzero(ip == i)[:2]
         fam = pickle.load(open(f"results/famp_{i}.pkl", "rb")) if kind == "rebuilt" else None
         M, M0 = PMap(kind, lam[s[0]], ck, fam), PMap(kind, lam[s[0]], None, fam)
-        Jm = []
+        Jm, pts = [], []
         for k in s:
             th0 = rng.uniform(0, 2 * np.pi, (3, 1))
             x = [float(a[0]) for a in M.forward(J[k : k + 1].T, th0)]
@@ -95,8 +97,16 @@ if __name__ == "__main__":
                 R[v]["Om"].append(Om)
                 if v == "flow":
                     Jm.append(JJ.mean(1))
+                    pts.append((k, t, JJ, th))
             used.append(k)
         OK.append(M.freqs(np.array(Jm).T).T)
+        ref = Refine(M, np.array(Jm).T, NG)
+        for o, (k, t, JJ, th) in enumerate(pts):
+            JJ, th = ref(o, JJ, th)
+            Om, e = line(t, th)
+            R["refined"]["dJ"].append((JJ / J[k][:, None]).std(1))
+            R["refined"]["dth"].append(e.std(1))
+            R["refined"]["Om"].append(Om)
         y = np.array([*rng.uniform(0, 2 * np.pi, (3, 8)), *np.repeat(J[s], 4, 0).T])
 
         def T6(y):

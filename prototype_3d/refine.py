@@ -22,6 +22,8 @@ def residual(M, J, N):
     n = J.shape[1]
     JJ = np.repeat(J, N * N, 1)
     th = np.array([np.tile(a, n), np.zeros(n * N * N), np.tile(b, n)])
+    if hasattr(M, "lam"):  # evaluate_params.PMap
+        return M.forward(JJ, th, K=True).reshape(n, N, N)
     R, pR, z, pz, phi = M.toy.xv(JJ, th)
     L = tn(JJ[1])
     X, p, q = M.ax.to_flow(*(tn(x) for x in (R, pR, z, pz, phi)), L)
@@ -40,31 +42,42 @@ def Wk(M, J, Om, N, cut):
     return np.where(ok, H / (1j * np.where(ok, d, 1)), 0), kR, kz
 
 
+class Refine:
+    """W and dW/dJ on the tori J (3, n) of the map M"""
+
+    def __init__(self, M, J, N=128, cut=0.05, h=2e-3):
+        self.W, self.kR, self.kz = Wk(M, J, M.freqs(J), N, cut)
+        self.dW = []
+        for i in range(3):
+            w = []
+            for s in (1, -1):
+                JJ = J.copy()
+                JJ[i] *= 1 + s * h
+                w.append(Wk(M, JJ, M.freqs(JJ), N, cut)[0])
+            self.dW.append((w[0] - w[1]) / (2 * h * J[i])[:, None, None])
+
+    def __call__(self, o, JJ, th):
+        """refined actions and angles of the points (JJ, th) near torus o"""
+        kR, kz, W = self.kR, self.kz, self.W[o]
+        eR, ez = np.exp(1j * np.outer(th[0], kR[:, 0])), np.exp(1j * np.outer(th[2], kz[0]))
+        f = lambda c: np.einsum("ti,ij,tj->t", eR, c, ez, optimize=True).real
+        return (JJ + np.array([f(1j * kR * W), 0 * th[0], f(1j * kz * W)]),
+                th - np.array([f(d[o]) for d in self.dW]))
+
+
 if __name__ == "__main__":
     ck, ev, out = sys.argv[1:4]
     N, cut = int(sys.argv[4]) if len(sys.argv) > 4 else 64, float(sys.argv[5]) if len(sys.argv) > 5 else 0.05
     M, d = Map(None if ck == "toy" else ck), np.load(ev)
     J, orb, t = d["toy_Jm" if ck == "toy" else "full_Jm"].T, d["orb"], d["t"]
-    n, h = J.shape[1], 2e-3
-    W, kR, kz = Wk(M, J, M.freqs(J), N, cut)
-    dW = []
-    for i in range(3):
-        w = []
-        for s in (1, -1):
-            JJ = J.copy()
-            JJ[i] *= 1 + s * h
-            w.append(Wk(M, JJ, M.freqs(JJ), N, cut)[0])
-        dW.append((w[0] - w[1]) / (2 * h * J[i])[:, None, None])
+    n, ref = J.shape[1], Refine(M, J, N, cut)
     r = d["full_Om"][:, 2] / d["full_Om"][:, 0]
     near = (np.abs(r - 1) < 0.06) | (np.abs(r - 1.5) < 0.04)
     S = {v: [] for v in ("before", "refined")}
     for o in range(n):
         R, vR, z, vz, ph = orb[o]
         JJ, th = M.inverse(R, vR, z, vz, ph, np.full(len(R), d["J"][1, o]))
-        eR, ez = np.exp(1j * np.outer(th[0], kR[:, 0])), np.exp(1j * np.outer(th[2], kz[0]))
-        ev2 = lambda c: np.einsum("ti,ij,tj->t", eR, c, ez, optimize=True).real
-        J2 = JJ + np.array([ev2(1j * kR * W[o]), 0 * th[0], ev2(1j * kz * W[o])])
-        t2 = th - np.array([ev2(dW[i][o]) for i in range(3)])
+        J2, t2 = ref(o, JJ, th)
         for v, a, b in (("before", JJ, th), ("refined", J2, t2)):
             S[v].append([*(a / J[:, o : o + 1]).std(1)[[0, 2]], *line(t[o], b)[1].std(1)])
     S = {v: np.array(a) for v, a in S.items()}

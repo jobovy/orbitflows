@@ -49,8 +49,9 @@ class Vertical1D:
 
     def K(self, X, p, Lz=None, grad=False):
         one = torch.ones_like(X[:, 0])
-        P, _, Fz = self.mw(one, X[:, 0])
-        P0, _, _ = self.mw(one[:1], 0 * one[:1])
+        lam = None if Lz is None or Lz.ndim == 1 else Lz[:, 1:]  # disc parameters
+        P, _, Fz = self.mw(one, X[:, 0], lam)
+        P0 = self.mw(one, 0 * one, lam)[0] if lam is not None else self.mw(one[:1], 0 * one[:1])[0]
         K = 0.5 * p[:, 0] ** 2 + P - P0
         return (K, Fz[:, None], p) if grad else K
 
