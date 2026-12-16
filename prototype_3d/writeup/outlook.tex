@@ -1,0 +1,21 @@
+\section{What is left, and suggestions}
+\begin{enumerate}\itemsep1pt
+\item \textbf{Precision.} The flow is far from the $10^{-8}$ of one dimension. Linear fits of the first-order generator with random ridges improve only slowly with their number, and other kinds of units (products, Gaussian envelopes) do no better, nor does the point transformation
+$z\to\sinh^{-1}(z/b)$. The target is sharp where inclined orbits cross the thin disc. More layers and longer training are the obvious next step (H100s, float64); an exactly canonical refinement stage as in Section~3.4 of the draft, with a small-divisor cut, is the other.
+\item \textbf{Resonances.} Orbits trapped by the 1:1 or 3:2 resonance have no torus of the toy's topology. No flow of this kind can represent them, and they should be excluded from training or reported separately.
+\item \textbf{The angle gauge.} The loss leaves a twist $\boldsymbol\theta\to\boldsymbol\theta+\partial g/\partial\mathbf J$ free. The map is canonical for any $g$, but to compare angles with other codes $g$ has to be fixed, e.g.\ by $p_R=0$, $z=0$ at $\theta_R=\theta_z=0$. We did not do this.
+\item \textbf{Parameters of the potential} enter as further inputs next to $\ell$, with no lift (Section~\ref{sec:flow}); the toy family then has to be rebuilt, or differentiated, for each potential. Not tried.
+\item \textbf{For the draft:} Equation~(3) is the one-dimensional case of (\ref{eq:term}); Appendix~A can state (\ref{eq:term}) and (\ref{eq:lift}) in general and replace the isochrone toy by the St\"ackel family.
+\end{enumerate}
+
+\section{The code}
+\begin{tabular}{@{}ll@{}}
+\texttt{symflow.py} & the layers, the lift, the closed-form Jacobian, Levenberg--Marquardt, the weights (\ref{eq:weight})\\
+\texttt{potential.py} & \texttt{MWPotential2014} in \texttt{torch} and the coordinates $(X,p,\phi')$\\
+\texttt{toy.py}, \texttt{make\_data.py} & the St\"ackel family, its inverse, the frozen-parameter angles, the training tori\\
+\texttt{run\_1d.py} & Section~\ref{sec:res1d}\\
+\texttt{train.py}, \texttt{evaluate.py} & training and the tests of Section~\ref{sec:res3d}\\
+\texttt{reference.py} & actions from the adiabatic transformation\\
+\texttt{backend\_demo.py} & the whole map in \texttt{torch} with galpy v2, differentiated\\
+\texttt{figures.py}, \texttt{texnumbers.py} & figures, and every number quoted from the result files
+\end{tabular}

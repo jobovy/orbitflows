@@ -145,6 +145,16 @@ class Flow:
             lX, lp = lX + CS[l] * h, lp + SN[l] * h
         return K, torch.cat([J.reshape(len(X), -1), Ja.reshape(len(X), -1)], 1)
 
+    def grow(self, n, seed=100, wscale=((1.0, 8.0), (2.0, 40.0)), a0=1e-6):
+        """append n new layers at the output end, close to the identity"""
+        new = Flow(n, self.W, self.n, self.s.cpu(), wscale, cond=self.cond, lz=self.lz, seed=seed, a0=a0)
+        m, k = self.L * self.W * self.q, n * self.W * self.q
+        t = new.theta.to(self.device)
+        al = math.pi * torch.rand(n, self.n, generator=torch.Generator().manual_seed(seed)).to(self.device)
+        self.theta = torch.cat([self.theta[:m], t[:k], self.theta[m:], al.reshape(-1)])
+        self.L += n
+        return self
+
     def state(self):
         return dict(L=self.L, W=self.W, n=self.n, cond=self.cond, lz=self.lz,
                     q=self.q,
@@ -167,7 +177,7 @@ class LM:
                  weight=None):
         """weight (NJ, Nth//2 + 1): factors of the residual's harmonics along
         the angle lattice (action_weight); None is the plain energy variance"""
-        self.weight = weight
+        self.weight, self.block = weight, 512
         self.f, self.X, self.p, self.Lz, self.Nth, self.tg = flow, X, p, Lz, Nth, target
         self.Eref = Eref
         self.chunk = max(1, chunk // Nth) * Nth
@@ -217,8 +227,13 @@ class LM:
                 for j in range(0, len(J), 16):
                     J[j : j + 16] = self._filter(J[j : j + 16], i // self.Nth + j)
             J = J.reshape(-1, P)
-            g += (J.T @ r[s].to(jd)).double()
-            A += (J.T @ J).double()
+            rr = r[s].to(jd)
+            # single-precision products in short blocks, summed in double: the
+            # round-off of a long one makes J^T J indefinite at small damping
+            b = self.block if jd == torch.float32 else len(J)
+            for j in range(0, len(J), b):
+                g += (J[j : j + b].T @ rr[j : j + b]).double()
+                A += (J[j : j + b].T @ J[j : j + b]).double()
         return A, g
 
     def step(self, geodesic=True, max_try=12):

@@ -121,8 +121,10 @@ if __name__ == "__main__":
             tr[v].append(e)
     print("inverse maps %.0f s" % (time.time() - t00))
     R = {v: {k: np.array(a) for k, a in d.items()} for v, d in R.items()}
-    OmK, Om0 = M.freqs(J).T, M0.freqs(J).T  # d<K>/dJ with and without the flow
-    Omt = M.toy.freqs(J).T  # the toy family's own frequencies
+    # frequencies at the mean actions that each map gives the orbit: d<K>/dJ
+    # with and without the flow, and the toy family's own
+    OmK, Om0 = M.freqs(R["full"]["Jm"].T).T, M0.freqs(R["toy"]["Jm"].T).T
+    Omt = M.toy.freqs(R["toy"]["Jm"].T).T
 
     # canonicity of the whole map in 6D
     n = 200

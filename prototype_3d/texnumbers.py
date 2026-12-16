@@ -1,0 +1,50 @@
+"""The numbers of the write-up as LaTeX macros, from the files in results/."""
+import json
+import numpy as np
+import torch
+
+D = {}
+
+
+def sci(x, n=1):
+    m, e = ("%.*e" % (n, x)).split("e")
+    return r"\ensuremath{%s\times10^{%d}}" % (m, int(e))
+
+
+o = json.load(open("results/oned_omegaJ_rotated.json"))
+D.update(oneHeld=sci(o["held"]), oneIt=str(o["iters"]), oneThU=sci(o["th_rms_uncorr"]), oneThUmax="%.2f" % o["th_max_uncorr"],
+         oneThC=sci(o["th_rms_corr"]), oneThCmax=sci(o["th_max_corr"]), oneBrU="%.2f" % o["bracket_uncorr"],
+         oneBrC=sci(o["bracket_corr"]), oneJ=sci(o["J_median"]), onePar=str(o["P"]))
+h = torch.load("results/heldout.pt")
+toy = (h["K0"].std(1, unbiased=False) / h["Eref"]).numpy()
+D.update(toyMed=sci(np.median(toy)), toyMax=sci(toy.max()))
+ref = np.load("results/reference.npz")
+for tag, nm in (("Act", "action_L48W20"), ("Ene", "energy_L48W20"), ("Big", "action_L64W24")):
+    try:
+        g = json.load(open(f"results/{nm}.json"))
+        S, d = json.load(open(f"results/eval_{nm}.json")), np.load(f"results/eval_{nm}.npz")
+    except FileNotFoundError:
+        print("no", nm)
+        continue
+    l = g["log"][-1]
+    D.update({tag + "P": str(g["P"]), tag + "It": str(l[0]), tag + "H": "%.1f" % (l[1] / 3600), tag + "dH": sci(l[3]), tag + "dHmax": sci(l[5])})
+    r = d["full_Om"][:, 2] / d["full_Om"][:, 0]
+    near = (np.abs(r - 1) < 0.06) | (np.abs(r - 1.5) < 0.04)
+    D[tag + "Nnear"] = str(int(near.sum()))
+    for v, t in (("toy", "T"), ("full", "F"), ("nolift", "N"), ("frozen", "Z")):
+        for q, i in (("R", 0), ("z", 2)):
+            x = d[v + "_dJ"][:, i]
+            D[f"{tag}{t}J{q}"], D[f"{tag}{t}J{q}far"], D[f"{tag}{t}J{q}near"] = (sci(np.median(a)) for a in (x, x[~near], x[near]))
+        for i, q in enumerate(("R", "p", "z")):
+            D[f"{tag}{t}th{q}"] = sci(np.median(d[v + "_dth"][:, 0, i]))
+            D[f"{tag}{t}th{q}far"] = sci(np.median(d[v + "_dth"][~near, 0, i]))
+    for k, t in (("toy family", "T"), ("d<K>/dJ toy tori", "K"), ("d<K>/dJ flow", "F")):
+        for i, q in enumerate(("R", "p", "z")):
+            D[f"{tag}Om{t}{q}"] = sci(S["Omega"][k][i][0])
+    D.update({tag + "Sy": sci(S["symplectic"]["full"][0]), tag + "SyN": sci(S["symplectic"]["nolift"][0]),
+              tag + "SyMax": sci(S["symplectic"]["full"][2]), tag + "RtJ": sci(S["roundtrip"]["J"][2]), tag + "RtTh": sci(S["roundtrip"]["theta"][2])})
+names = {str(i): c for i, c in enumerate("zero one two three four five six seven eight nine".split())}
+with open("writeup/numbers.tex", "w") as f:
+    for k, v in D.items():
+        f.write("\\newcommand{\\n%s}{%s}\n" % (k, v))
+print(len(D), "numbers")

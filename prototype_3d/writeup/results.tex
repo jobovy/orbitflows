@@ -1,0 +1,82 @@
+\section{One dimension: the parameter term, isolated}\label{sec:res1d}
+\textbf{Set-up.} The target is the vertical potential of \texttt{MWPotential2014} at $R_0$, and the toy is the harmonic oscillator with
+$\omega(J)$ equal to the \emph{true} vertical frequency at each action. The flow has 16 layers of width 32 (\nonePar{}\ parameters) and is
+trained with Levenberg--Marquardt on the energy variance alone, on 64 tori with $z_{\max}$ from 8 pc to 4 kpc. The same trained flow is then read in two ways: with the ellipse
+angle $\theta_e$, and with the conjugate angle of Equation~(\ref{eq:ho}). As a test we integrate one orbit per held-out torus in the true potential, map it back, and
+compare the angle with $\Omega t$ (the torus's constant offset removed).
+
+\begin{figure}[h]\centering
+\includegraphics[width=\textwidth]{../figs/oned.pdf}
+\caption{The parameter term in one dimension. (a) Angle error along one orbit without the term (orange) and with it (blue); the dotted line is $(\kappa/2)\sin2\theta_e$. (b) The rms error on all held-out tori; dotted, the
+prediction $|\kappa|/\sqrt8$. (c) The largest departure of the Poisson bracket $\{z,v_z\}$ from one, by finite differences.}\label{fig:oned}
+\end{figure}
+
+\textbf{Result} (Figure~\ref{fig:oned}). The flow reaches a held-out energy error of \noneHeld, and its actions are constant along the orbits to \noneJ\ (median).
+Without the term, the angles are wrong by \noneThU\ rad rms in the median torus and by up to \noneThUmax\ rad; with it, by \noneThC\ and at most \noneThCmax\ rad. The error without the term follows
+$(\kappa/2)\sin2\theta_e$ exactly, and the bracket is wrong by up to \noneBrU. Training cannot repair this, because the loss does not see it.
+
+\section{Three dimensions}\label{sec:res3d}
+\textbf{Set-up.} The target is the full axisymmetric \texttt{MWPotential2014}. The tori fill the box $L_z\in[0.5,1.6]$, $J_R\in[10^{-3},0.15]$, $J_z\in[10^{-3},0.10]$ in units of $R_0v_0=1760$ kpc km s$^{-1}$: thin and thick
+disc orbits with guiding radii from about 4 to 13 kpc that reach several kpc above the plane. The toy is a family of $21\times17\times17$ tori (branch \texttt{staeckel-inverse-quintic} of galpy, whose family has a continuous Jacobian across its nodes).
+Training uses 512 tori with 512 angles each; nothing of the toy is differentiated in training, so its points are computed once. All errors are on tori, or orbits, that were not trained on.
+
+\subsection{Training and the choice of loss}
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{../figs/training.pdf}
+\caption{(a) Held-out energy error against iteration for three depths at width 20 (energy loss). (b) Its distribution over 128 held-out tori. (c) The scatter of the actions along 64 integrated orbits, the larger of $J_R$ and $J_z$,
+against the frequency ratio; dotted lines mark 1:1 and 3:2.}\label{fig:train}
+\end{figure}
+The toy alone varies in $H$ by \ntoyMed\ of $E-E_c$ (median rms, $E_c$ the energy of the circular orbit). What we learned on the way:
+\begin{itemize}\itemsep0pt
+\item \emph{Depth helps, width much less}, as in one dimension (Figure~\ref{fig:train}a and the scans in \texttt{results/scan/}).
+\item \emph{Angles matter more than tori.} With 128 angles per torus the held-out error was 1.5 times the training error, all of it between the sampled angles; 128 held-out tori were as good as the trained ones at the same angles. With 512 angles the two agree.
+\item \emph{The energy variance is not the right target near resonances.} A harmonic $\mathbf k$ of the residual moves the actions by $|\mathbf k||H_{\mathbf k}|/|\mathbf k\cdot\mathbf\Omega|$ (Equation 7 of the draft), which the energy does not show. We therefore also trained
+on the residual with its harmonics weighted by
+\begin{equation}
+f_{\mathbf k}=\frac{|\mathbf k|\,\Omega_R}{\max(|\mathbf k\cdot\mathbf\Omega|,\,\epsilon\,\Omega_R)},\qquad\epsilon=0.25,
+\label{eq:weight}
+\end{equation}
+which minimizes the action error to first order. It is a linear filter along each torus, so the loss is still a sum of squares and Levenberg--Marquardt applies unchanged.
+\end{itemize}
+Table~\ref{tab:loss} compares the two losses for the same network after the same number of iterations.
+
+\begin{table}[h]\centering
+\caption{The two losses: $48\times20$ flow (\nActP{}\ parameters), \nActIt{}\ iterations each, the first 165 in common. Medians over 128 held-out tori ($\delta H$) and 64 integrated orbits ($\delta J$); ``near'' is within 0.06 of $\Omega_z/\Omega_R=1$ or 0.04 of 3/2 (\nActNnear{}\ orbits).}\label{tab:loss}
+\begin{tabular}{lccccc}\toprule
+ & $\delta H/(E-E_c)$ & $\delta J_R/J_R$, far & $\delta J_z/J_z$, far & $\delta J_R/J_R$, near & $\delta J_z/J_z$, near\\\midrule
+toy alone & \ntoyMed & \nActTJRfar & \nActTJzfar & \nActTJRnear & \nActTJznear\\
+flow, energy loss & \nEnedH & \nEneFJRfar & \nEneFJzfar & \nEneFJRnear & \nEneFJznear\\
+flow, action-weighted & \nActdH & \nActFJRfar & \nActFJzfar & \nActFJRnear & \nActFJznear\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The six-dimensional map}
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{../figs/sixd.pdf}
+\caption{Angles along orbits integrated in \texttt{MWPotential2014} and mapped back with the inverse. Top: departure from uniform rotation for a typical non-resonant orbit. Bottom: distribution of the rms departure
+over 64 orbits and 20 radial periods. ``No lift'' (only $\theta_\phi$ differs from the full map) and ``no parameter term'' use the same trained flow as the full map.}\label{fig:sixd}
+\end{figure}
+\textbf{Canonicity.} With the lift the whole map is symplectic in six dimensions: $|M^{\sf T}\Omega M-\Omega|$ has a median of \nActSy\ by finite differences of the numpy map, and $10^{-13}$ by automatic differentiation of the
+\texttt{torch} version, in which galpy v2 evaluates the toy (\texttt{backend\_demo.py}). Without the lift it is \nActSyN. The round trip $(\mathbf J,\boldsymbol\theta)\to(\mathbf x,\mathbf v)\to(\mathbf J,\boldsymbol\theta)$ closes to
+\nActRtJ\ in $J$ (relative) and \nActRtTh\ rad in the worst of 200 points.
+
+\textbf{Angles} (Figure~\ref{fig:sixd}, Table~\ref{tab:ang}). We start 64 orbits on held-out tori, integrate them for 20 radial periods, and apply $T^{-1}$. Both corrections are needed, and both errors are larger than the error of the toy alone in the angle that they affect most:
+the parameter term for $\theta_z$, the lift for $\theta_\phi$. The actions are the same with and without them.
+
+\begin{table}[h]\centering
+\caption{Median over 64 orbits of the rms departure of the angles from uniform rotation, in rad.}\label{tab:ang}
+\begin{tabular}{lccc}\toprule
+ & $\theta_R$ & $\theta_\phi$ & $\theta_z$\\\midrule
+toy alone & \nActTthR & \nActTthp & \nActTthz\\
+flow, no parameter term & \nActZthR & \nActZthp & \nActZthz\\
+flow, no lift & \nActNthR & \nActNthp & \nActNthz\\
+flow, full map & \nActFthR & \nActFthp & \nActFthz\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]\centering
+\includegraphics[width=\textwidth]{../figs/orbit.pdf}
+\caption{(a) One orbit and curves of constant $\theta_z$ of the model's torus. (b, c) Its actions along the orbit with the toy alone and with the flow. This orbit is close to the 1:1 resonance ($\Omega_z/\Omega_R=0.97$): the flow removes the fast oscillations and leaves a slow exchange between $J_R$ and $J_z$.}\label{fig:orbit}
+\end{figure}
+
+\textbf{An independent reference.} galpy's \texttt{actionAngleAdiabaticApprox}, started from the same toy family, gives actions that are constant along most of these orbits to $10^{-6}$ or better. \input{refpar}

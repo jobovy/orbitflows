@@ -21,6 +21,7 @@ ap.add_argument("--jac32", action="store_true", help="accumulate the normal matr
 ap.add_argument("--chunk", type=int, default=8192)
 ap.add_argument("--eps", type=float, default=0.0, help="> 0: action-weighted loss with this floor of |k.Om|/Om_R")
 ap.add_argument("--resume", default="")
+ap.add_argument("--grow", type=int, default=0, help="append this many new layers after --resume")
 ap.add_argument("--every", type=int, default=10)
 A = ap.parse_args()
 dev = A.device
@@ -38,6 +39,8 @@ if A.resume:
     ck = torch.load(A.resume, weights_only=False)
     flow = Flow.load(ck["flow"], dev)
     it0, t_prev, log = ck["it"], ck["t"], ck["log"]
+    if A.grow:
+        flow.grow(A.grow, seed=100 + flow.L)
 else:
     flow = Flow(A.L, A.W, 2, [1.4, 2.5], [(1.0, 8.0), (2.0, 40.0)], lz=(m, hw),
                 seed=A.seed, a0=1e-6, device=dev, frames=A.frames)
