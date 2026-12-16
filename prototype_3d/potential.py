@@ -66,19 +66,22 @@ class Circular:
         x = torch.as_tensor(np.interp(l.detach().cpu().numpy(), self.lL, self.lr), device=Lz.device)
         for _ in range(4):
             f, df = self._f(x)
+            x = x - (f - l.detach()) / df
+        if Lz.requires_grad:  # one more step, which carries the derivative
+            f, df = self._f(x)
             x = x - (f - l) / df
+            return torch.exp(x), 1.0 / self._f(x, graph=True)[1]
         return torch.exp(x), 1.0 / self._f(x)[1]
 
-    def _f(self, x):
-        """ln Lcirc(ln R) and its slope (kappa^2/Omega^2 = 2 dln(L^2)/dlnR)"""
+    def _f(self, x, graph=False):
+        """ln Lcirc(ln R) and its slope"""
         with torch.enable_grad():
-            x = x.detach().requires_grad_(True)
+            if not graph:
+                x = x.detach().requires_grad_(True)
             R = torch.exp(x)
-            _, FR, _ = self.mw(R, 0 * R)
-            f = 1.5 * x + 0.5 * torch.log(FR)
-            # central difference-free slope through autograd of the force
-            df = torch.autograd.grad(f.sum(), x)[0]
-        return f.detach(), df.detach()
+            f = 1.5 * x + 0.5 * torch.log(self.mw(R, 0 * R)[1])
+            df = torch.autograd.grad(f.sum(), x, create_graph=graph)[0]
+        return (f, df) if graph else (f.detach(), df.detach())
 
 
 class Axi3D:

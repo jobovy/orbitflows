@@ -120,7 +120,7 @@ class Flow:
             X, p = X + SN[l] * gY, p - CS[l] * gY
             st.append((Y, dY, gY, Tp, Tm))
         K, lX, lp = cot(X, p)
-        sgn = torch.ones(n, device=X.device)
+        sgn = torch.ones(n, device=X.device, dtype=X.dtype)
         sgn[-1] = -1.0
         J = torch.empty(len(X), self.L, *th.shape[1:], device=X.device, dtype=X.dtype)
         Ja = torch.zeros(len(X), self.L, n, device=X.device, dtype=X.dtype)
@@ -182,28 +182,33 @@ class LM:
             out.append(self._res(K, self.Eref[i // self.Nth : (i + self.chunk) // self.Nth]))
         return torch.cat(out)
 
-    def normal(self):
-        P = self.f.P
+    def normal(self, r):
+        """J^T J and J^T r; with jac_dtype = float32 the per-point Jacobian and
+        the product are single precision (r, and the acceptance test, are not)"""
+        P, jd = self.f.P, self.jd
         A = torch.zeros(P, P, device=self.X.device)
         g = torch.zeros(P, device=self.X.device)
+        f = Flow.__new__(Flow)
+        f.__dict__.update(self.f.__dict__)
+        f.theta, f.s = f.theta.to(jd), f.s.to(jd)
         for i in range(0, self.N, self.chunk):
             s = slice(i, i + self.chunk)
-            E = self.Eref[i // self.Nth : (i + self.chunk) // self.Nth]
-            K, J = self.f.jacobian(self.X[s], self.p[s], self.Lz[s],
-                                   lambda X, p: self.tg.K(X, p, self.Lz[s], grad=True))
-            r = self._res(K, E)
+            E = self.Eref[i // self.Nth : (i + self.chunk) // self.Nth].to(jd)
+            Lz = self.Lz[s]
+            _, J = f.jacobian(self.X[s].to(jd), self.p[s].to(jd), Lz.to(jd),
+                              lambda X, p: [t.to(jd) for t in self.tg.K(X.double(), p.double(), Lz, grad=True)])
             J = J.reshape(-1, self.Nth, P)
-            J = (J - J.mean(1, keepdim=True)) / (E[:, None, None] * math.sqrt(self.N))
+            J = J - J.mean(1, keepdim=True)
+            J *= 1 / (E[:, None, None] * math.sqrt(self.N))
             J = J.reshape(-1, P)
-            g += J.T @ r
-            J = J.to(self.jd)
-            A += (J.T @ J).to(A.dtype)
+            g += (J.T @ r[s].to(jd)).double()
+            A += (J.T @ J).double()
         return A, g
 
     def step(self, geodesic=True, max_try=12):
         r0 = self.residual()
         L0 = float(r0 @ r0)
-        A, g = self.normal()
+        A, g = self.normal(r0)
         D = torch.diagonal(A).clone()
         D = D + 1e-12 * D.max()
         for _ in range(max_try):
