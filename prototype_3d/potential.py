@@ -15,8 +15,12 @@ class MW14:
         self.Ad, self.a, self.b = float(d._amp), float(d._a), float(d._b)
         self.Ah, self.ah = float(h._amp), float(h.a)
 
-    def __call__(self, R, z):
-        """Phi, dPhi/dR, dPhi/dz"""
+    def __call__(self, R, z, lam=None):
+        """Phi, dPhi/dR, dPhi/dz; lam (N, 3): ln of the disc's mass, scale length
+        and scale height relative to MWPotential2014"""
+        Ad, a, b = self.Ad, self.a, self.b
+        if lam is not None:
+            Ad, a, b = (q * torch.exp(lam[:, i]) for i, q in enumerate((Ad, a, b)))
         r2 = R * R + z * z
         r = torch.sqrt(r2)
         # bulge: rho = A r^-al exp(-(r/rc)^2); M(<r) and the outer shell integral
@@ -27,14 +31,14 @@ class MW14:
         M = 2 * math.pi * self.Ab * self.rc ** (3 - self.al) * g1
         Pb = -M / r - 2 * math.pi * self.Ab * self.rc ** (2 - self.al) * g2
         Fb = M / (r2 * r)  # dPhi/dr / r
-        sb = torch.sqrt(z * z + self.b**2)
-        den = R * R + (self.a + sb) ** 2
-        Pd = -self.Ad / torch.sqrt(den)
-        Fd = self.Ad / den**1.5
+        sb = torch.sqrt(z * z + b**2)
+        den = R * R + (a + sb) ** 2
+        Pd = -Ad / torch.sqrt(den)
+        Fd = Ad / den**1.5
         Ph = -self.Ah * torch.log1p(r / self.ah) / r
         Fh = self.Ah * (torch.log1p(r / self.ah) / r - 1 / (self.ah + r)) / r2
         F = Fb + Fh
-        return Pb + Pd + Ph, R * (F + Fd), z * (F + Fd * (self.a + sb) / sb)
+        return Pb + Pd + Ph, R * (F + Fd), z * (F + Fd * (a + sb) / sb)
 
 
 class Vertical1D:
@@ -61,10 +65,11 @@ class Circular:
         _, FR, _ = mw(R, 0 * R)
         self.lL = np.log((R**1.5 * torch.sqrt(FR)).numpy())
 
-    def __call__(self, Lz):
+    def __call__(self, Lz, lam=None):
         l = torch.log(Lz)
+        self.lam = lam
         x = torch.as_tensor(np.interp(l.detach().cpu().numpy(), self.lL, self.lr), device=Lz.device)
-        for _ in range(4):
+        for _ in range(4 if lam is None else 7):
             f, df = self._f(x)
             x = x - (f - l.detach()) / df
         if Lz.requires_grad:  # one more step, which carries the derivative
@@ -79,7 +84,7 @@ class Circular:
             if not graph:
                 x = x.detach().requires_grad_(True)
             R = torch.exp(x)
-            f = 1.5 * x + 0.5 * torch.log(self.mw(R, 0 * R)[1])
+            f = 1.5 * x + 0.5 * torch.log(self.mw(R, 0 * R, self.lam)[1])
             df = torch.autograd.grad(f.sum(), x, create_graph=graph)[0]
         return (f, df) if graph else (f.detach(), df.detach())
 
@@ -102,8 +107,14 @@ class Axi3D:
     def _dil(self, R, pR, z, pz):
         return R * pR + (0.0 if self.b0 else z * pz)
 
+    @staticmethod
+    def split(Lz):
+        """Lz (N,) or (N, 1 + n_lam) -> Lz, lam"""
+        return (Lz, None) if Lz.ndim == 1 else (Lz[:, 0], Lz[:, 1:])
+
     def to_flow(self, R, pR, z, pz, phi, Lz):
-        Rg, dl = self.circ(Lz)
+        Lz, lam = self.split(Lz)
+        Rg, dl = self.circ(Lz, lam)
         if self.b0:
             X2, p2 = torch.asinh(z / self.b0), pz * torch.sqrt(z * z + self.b0**2)
         else:
@@ -119,17 +130,19 @@ class Axi3D:
         return Rg * X2, Rg
 
     def from_flow(self, X, p, phi, Lz):
-        Rg, dl = self.circ(Lz)
+        Lz, lam = self.split(Lz)
+        Rg, dl = self.circ(Lz, lam)
         R = Rg * torch.exp(X[:, 0])
         z, dz = self._z(X[:, 1], Rg)
         pR, pz = Lz * p[:, 0] / R, Lz * p[:, 1] / dz
         return R, pR, z, pz, phi + self._dil(R, pR, z, pz) * dl / Lz
 
     def K(self, X, p, Lz, grad=False):
-        Rg = self.circ(Lz)[0]
+        Lz, lam = self.split(Lz)
+        Rg = self.circ(Lz, lam)[0]
         R = Rg * torch.exp(X[:, 0])
         z, dz = self._z(X[:, 1], Rg)
-        P, FR, Fz = self.mw(R, z)
+        P, FR, Fz = self.mw(R, z, lam)
         kR, kz = (Lz / R) ** 2, (Lz / dz) ** 2
         K = 0.5 * kR * (1 + p[:, 0] ** 2) + 0.5 * kz * p[:, 1] ** 2 + P
         if not grad:

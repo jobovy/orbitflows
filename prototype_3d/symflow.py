@@ -19,6 +19,11 @@ of G, so the time-one map is explicit and its inverse is the opposite sign:
 alpha = 0, pi/2 are the kick and drift shears of the paper; general alpha are
 the same shears in a rotated frame, and the alpha are trained with the rest.
 The phi line is the lift to 6D.
+
+Parameters lam of the potential enter like ell, as further inputs c'.lam/h' of
+the ridges (widen).  They are constants of the motion with no conjugate
+coordinate, so they need no lift.  Wherever Lz is an argument it can then be the
+array (N, 1 + n_lam) with the columns Lz, lam.
 """
 import math
 import torch
@@ -73,14 +78,29 @@ class Flow:
         return t[:m].reshape(self.L, self.W, self.q), torch.cos(al), torch.sin(al) / self.s
 
     def ell(self, Lz):
-        return (torch.log(Lz) - self.lz[0]) / self.lz[1]
+        """the conditioning inputs (N, 1 + n_lam)"""
+        if Lz.ndim == 1:
+            return ((torch.log(Lz) - self.lz[0]) / self.lz[1])[:, None]
+        hp = torch.as_tensor(self.hp, dtype=Lz.dtype, device=Lz.device)
+        return torch.cat([(torch.log(Lz[:, :1]) - self.lz[0]) / self.lz[1], Lz[:, 1:] / hp], 1)
+
+    hp = ()  # scales of the potential's parameters
+
+    def widen(self, hp):
+        """add inputs for len(hp) parameters of the potential, with zero weight"""
+        m = self.L * self.W * self.q
+        t = self.theta[:m].reshape(self.L, self.W, self.q)
+        t = torch.cat([t, torch.zeros(self.L, self.W, len(hp), dtype=t.dtype, device=t.device)], -1)
+        self.theta = torch.cat([t.reshape(-1), self.theta[m:]])
+        self.q, self.hp = self.q + len(hp), (*self.hp, *hp)
+        return self
 
     def _arg(self, l, th, Y, ell):
         t = th[l]
         n = self.n
         u = t[:, 1] + (Y[:, : n - 1] @ t[:, 2 : n + 1].T if n > 1 else 0.0)
         if self.cond:
-            u = u + ell[:, None] * t[:, n + 2]
+            u = u + ell @ t[:, n + 2 :].T
         z = Y[:, n - 1 : n] * t[:, n + 1]
         return u + z, u - z
 
@@ -133,7 +153,7 @@ class Flow:
             J[:, l, :, 0] = mp * Tp + mm * Tm
             J[:, l, :, 1] = a * (Sp + Sm)
             if self.cond:
-                J[:, l, :, n + 2] = ell[:, None] * J[:, l, :, 1]
+                J[:, l, :, n + 2 :] = ell[:, None, :] * J[:, l, :, 1:2]
             h = torch.empty_like(mu)
             for i in range(n):
                 e = -1.0 if i == n - 1 else 1.0
@@ -156,7 +176,7 @@ class Flow:
         return self
 
     def state(self):
-        return dict(L=self.L, W=self.W, n=self.n, cond=self.cond, lz=self.lz,
+        return dict(hp=self.hp, L=self.L, W=self.W, n=self.n, cond=self.cond, lz=self.lz,
                     q=self.q,
                     train_frames=self.train_frames, s=self.s.cpu(), theta=self.theta.cpu())
 
