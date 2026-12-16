@@ -1,0 +1,23 @@
+# Prototype: symplectic flow for 3D action-angle maps with the Staeckel toy
+
+Not meant to be merged. **Start with [`writeup/main.pdf`](writeup/main.pdf)**: the theory (the parameter
+term of the angle, the Lz lift), the 1D test, the 3D results, and what is left to do.
+
+| file | what |
+|---|---|
+| `symflow.py` | flow layers, lift, closed-form Jacobian, Levenberg-Marquardt, action weights |
+| `potential.py` | MWPotential2014 in torch, canonical coordinates |
+| `toy.py`, `make_data.py` | Staeckel family (galpy), its inverse, training tori |
+| `run_1d.py` | 1D test of the parameter term |
+| `train.py`, `evaluate.py`, `reference.py` | 3D training, tests on integrated orbits, independent actions |
+| `backend_demo.py` | the whole 6D map in torch, differentiated |
+| `figures.py`, `texnumbers.py` | figures and every number in the write-up, from `results/` |
+| `h100_job.sh` | deep float64 run on a cluster |
+
+Training needs only torch and numpy, because the toy's points are stored in `results/*.pt`:
+
+    python train.py results/test --L 12 --W 20 --time 600                     # CPU
+    python train.py results/test --L 48 --W 20 --jac32 --chunk 65536 --device cuda
+
+Everything that evaluates the toy needs galpy with `actionAngleStaeckelInverse`: branch `staeckel-inverse-quintic`,
+or `v2` for `backend_demo.py`. The first use builds the toy family and caches it in `results/family.pkl`.
