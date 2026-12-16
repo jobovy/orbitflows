@@ -43,7 +43,14 @@ for tag, nm in (("Act", "action_L48W20"), ("Ene", "energy_L48W20"), ("Big", "act
             D[f"{tag}Om{t}{q}"] = sci(S["Omega"][k][i][0])
     D.update({tag + "Sy": sci(S["symplectic"]["full"][0]), tag + "SyN": sci(S["symplectic"]["nolift"][0]),
               tag + "SyMax": sci(S["symplectic"]["full"][2]), tag + "RtJ": sci(S["roundtrip"]["J"][2]), tag + "RtTh": sci(S["roundtrip"]["theta"][2])})
-names = {str(i): c for i, c in enumerate("zero one two three four five six seven eight nine".split())}
+d = np.load("results/eval_action_L48W20.npz")
+assert np.array_equal(d["J"], ref["J"])
+r = d["full_Om"][:, 2] / d["full_Om"][:, 0]
+near = (np.abs(r - 1) < 0.06) | (np.abs(r - 1.5) < 0.04)
+m = np.max((ref["Jref"].std(2) / ref["J"])[[0, 2]], axis=0)
+e = np.abs(d["full_Jm"].T / ref["Jref"].mean(2) - 1)
+D.update(refSix=str((m < 1e-6).sum()), refFive=str((m < 1e-5).sum()), refBad=str((m > 1e-3).sum()), refNear=sci(np.median(m[near])),
+         refFlowNear=sci(np.median(np.max(d["full_dJ"][near][:, [0, 2]], axis=1))), refMR=sci(np.median(e[0, ~near])), refMz=sci(np.median(e[2, ~near])))
 with open("writeup/numbers.tex", "w") as f:
     for k, v in D.items():
         f.write("\\newcommand{\\n%s}{%s}\n" % (k, v))
