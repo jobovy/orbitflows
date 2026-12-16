@@ -1,0 +1,249 @@
+"""Symplectic ridge-shear flow, conditional on L_z, with its exact 6D lift.
+
+Meridional coordinates are dimensionless: X = (X_1, .., X_n), p = (p_1, .., p_n),
+the LAST degree of freedom being the vertical one, in which the flow is exactly
+mirror symmetric.  (n = 1: the 1D vertical problem; n = 2: (R, z).)
+
+Layer l has the generator (time-one Hamiltonian)
+
+    G(X, P, Lz) = Lz g(Y, ell),   P = Lz p,   ell = (ln Lz - m)/h
+    Y_i = cos(alpha_i) X_i + sin(alpha_i)/s_i p_i        (commuting: {Y_i,Y_j}=0)
+    g   = sum_k a_k [lncosh(w_k.Y + c_k ell + b_k) + lncosh(w_k.MY + c_k ell + b_k)]
+
+with M the mirror of the last component.  Y and g are constant along the flow
+of G, so the time-one map is explicit and its inverse is the opposite sign:
+
+    X_i += sin(alpha_i)/s_i g_i ,   p_i -= cos(alpha_i) g_i ,  g_i = dg/dY_i
+    phi += dG/dLz = g + g_ell/h - pbar . dg/dp ,  pbar the mid-step momentum.
+
+alpha = 0, pi/2 are the kick and drift shears of the paper; general alpha are
+the same shears in a rotated frame, and the alpha are trained with the rest.
+The phi line is the lift to 6D.
+"""
+import math
+import torch
+
+torch.set_default_dtype(torch.float64)
+
+
+def lncosh(u):
+    a = u.abs()
+    return a + torch.log1p(torch.exp(-2 * a)) - math.log(2.0)
+
+
+class Flow:
+    def __init__(self, L, W, n, s, wscale, cond=True, lz=(0.0, 1.0), seed=0,
+                 a0=1e-4, device="cpu", frames="rotated"):
+        """s: (n,) p/X scale per dof; wscale: [(lo, hi)]*n log-uniform |w_i|"""
+        g = torch.Generator().manual_seed(seed)
+        self.L, self.W, self.n, self.cond, self.lz = L, W, n, cond, lz
+        self.s = torch.as_tensor(s, dtype=torch.float64)
+        if frames == "rotated":  # low-discrepancy angles in (0, pi)^n
+            gold = torch.tensor([0.7548776662466927, 0.5698402909980532])[:n]
+            al = math.pi * ((torch.arange(1, L + 1)[:, None] * gold + 0.5) % 1.0)
+        else:  # the paper's alternating drift/kick shears
+            al = (math.pi / 2) * ((torch.arange(L) + 1) % 2)[:, None].repeat(1, n)
+        a = a0 * torch.randn(L, W, 1, generator=g)
+        w = torch.stack([torch.exp(math.log(lo) + (math.log(hi / lo)) *
+                                   torch.rand(L, W, generator=g)) for lo, hi in wscale], -1)
+        w = w * torch.sign(torch.randn(L, W, n, generator=g))
+        b = 2.0 * torch.randn(L, W, 1, generator=g)
+        c = 0.5 * torch.randn(L, W, 1, generator=g)
+        units = torch.cat([a, b, w] + ([c] if cond else []), -1)  # (L, W, q)
+        self.q = units.shape[-1]
+        # all parameters in one vector: the units, then the frame angles
+        self.theta = torch.cat([units.reshape(-1), al.reshape(-1)])
+        self.train_frames = frames == "rotated"
+        self.to(device)
+
+    def to(self, device):
+        self.device = device
+        for k in ("s", "theta"):
+            setattr(self, k, getattr(self, k).to(device))
+        return self
+
+    @property
+    def P(self):
+        return self.theta.numel()
+
+    def unpack(self, theta=None):
+        t = self.theta if theta is None else theta
+        m = self.L * self.W * self.q
+        al = t[m:].reshape(self.L, self.n)
+        return t[:m].reshape(self.L, self.W, self.q), torch.cos(al), torch.sin(al) / self.s
+
+    def ell(self, Lz):
+        return (torch.log(Lz) - self.lz[0]) / self.lz[1]
+
+    def _arg(self, l, th, Y, ell):
+        t = th[l]
+        n = self.n
+        u = t[:, 1] + (Y[:, : n - 1] @ t[:, 2 : n + 1].T if n > 1 else 0.0)
+        if self.cond:
+            u = u + ell[:, None] * t[:, n + 2]
+        z = Y[:, n - 1 : n] * t[:, n + 1]
+        return u + z, u - z
+
+    def apply(self, X, p, Lz, phi=None, theta=None, inverse=False):
+        """the map (or its inverse); returns X, p, phi (None if phi is None)"""
+        th, CS, SN = self.unpack(theta)
+        n, ell, sg = self.n, self.ell(Lz), (-1.0 if inverse else 1.0)
+        for l in (range(self.L - 1, -1, -1) if inverse else range(self.L)):
+            a, w = th[l][:, 0], th[l][:, 2 : n + 2]
+            cs, sn = CS[l], SN[l]
+            up, um = self._arg(l, th, cs * X + sn * p, ell)
+            Tp, Tm = torch.tanh(up), torch.tanh(um)
+            gs, gd = (Tp + Tm) @ (a[:, None] * w), (Tp - Tm) @ (a[:, None] * w)
+            gY = torch.cat([gs[:, : n - 1], gd[:, n - 1 :]], -1)
+            pn = p - sg * cs * gY
+            if phi is not None:
+                gval = (lncosh(up) + lncosh(um)) @ a
+                gl = ((Tp + Tm) @ (a * th[l][:, n + 2])) / self.lz[1] if self.cond else 0.0
+                phi = phi + sg * (gval + gl - (0.5 * (p + pn) * sn * gY).sum(-1))
+            X, p = X + sg * sn * gY, pn
+        return X, p, phi
+
+    def jacobian(self, X, p, Lz, cot):
+        """per-point gradient of a scalar K(X_out, p_out) with respect to all
+        parameters, (N, P); cot(X, p) -> K, dK/dX, dK/dp.  Closed form."""
+        n, ell = self.n, self.ell(Lz)
+        th, CS, SN = self.unpack()
+        st = []
+        for l in range(self.L):
+            a, w = th[l][:, 0], th[l][:, 2 : n + 2]
+            Y = CS[l] * X + SN[l] * p
+            dY = -SN[l] * self.s * X + CS[l] / self.s * p  # dY/dalpha
+            up, um = self._arg(l, th, Y, ell)
+            Tp, Tm = torch.tanh(up), torch.tanh(um)
+            gs, gd = (Tp + Tm) @ (a[:, None] * w), (Tp - Tm) @ (a[:, None] * w)
+            gY = torch.cat([gs[:, : n - 1], gd[:, n - 1 :]], -1)
+            X, p = X + SN[l] * gY, p - CS[l] * gY
+            st.append((Y, dY, gY, Tp, Tm))
+        K, lX, lp = cot(X, p)
+        sgn = torch.ones(n, device=X.device)
+        sgn[-1] = -1.0
+        J = torch.empty(len(X), self.L, *th.shape[1:], device=X.device, dtype=X.dtype)
+        Ja = torch.zeros(len(X), self.L, n, device=X.device, dtype=X.dtype)
+        for l in range(self.L - 1, -1, -1):
+            a, w = th[l][:, 0], th[l][:, 2 : n + 2]
+            Y, dY, gY, Tp, Tm = st[l]
+            mu = SN[l] * lX - CS[l] * lp
+            mp, mm = mu @ w.T, (mu * sgn) @ w.T
+            Sp, Sm = mp * (1 - Tp * Tp), mm * (1 - Tm * Tm)
+            J[:, l, :, 0] = mp * Tp + mm * Tm
+            J[:, l, :, 1] = a * (Sp + Sm)
+            if self.cond:
+                J[:, l, :, n + 2] = ell[:, None] * J[:, l, :, 1]
+            h = torch.empty_like(mu)
+            for i in range(n):
+                e = -1.0 if i == n - 1 else 1.0
+                SS = a * (Sp + e * Sm)
+                J[:, l, :, 2 + i] = a * mu[:, i : i + 1] * (Tp + e * Tm) + SS * Y[:, i : i + 1]
+                h[:, i] = SS @ w[:, i]
+            if self.train_frames:
+                Ja[:, l] = (CS[l] / self.s * lX + SN[l] * self.s * lp) * gY + h * dY
+            lX, lp = lX + CS[l] * h, lp + SN[l] * h
+        return K, torch.cat([J.reshape(len(X), -1), Ja.reshape(len(X), -1)], 1)
+
+    def state(self):
+        return dict(L=self.L, W=self.W, n=self.n, cond=self.cond, lz=self.lz,
+                    q=self.q,
+                    train_frames=self.train_frames, s=self.s.cpu(), theta=self.theta.cpu())
+
+    @classmethod
+    def load(cls, st, device="cpu"):
+        f = cls.__new__(cls)
+        f.__dict__.update(st)
+        return f.to(device)
+
+
+class LM:
+    """Levenberg-Marquardt with geodesic acceleration on the energy variance.
+
+    Points are grouped in tori: arrays (NJ*Nth, ...) ordered torus by torus.
+    residual r = (K - <K>_torus)/Eref/sqrt(N)."""
+
+    def __init__(self, flow, X, p, Lz, Eref, Nth, target, chunk=20000, jac_dtype=torch.float64):
+        self.f, self.X, self.p, self.Lz, self.Nth, self.tg = flow, X, p, Lz, Nth, target
+        self.Eref = Eref
+        self.chunk = max(1, chunk // Nth) * Nth
+        self.lam, self.N, self.jd = 1e-3, len(X), jac_dtype
+
+    def _res(self, K, Eref):
+        K = K.reshape(-1, self.Nth)
+        return ((K - K.mean(1, keepdim=True)) / Eref[:, None]).reshape(-1) / math.sqrt(self.N)
+
+    def residual(self, theta=None):
+        out = []
+        for i in range(0, self.N, self.chunk):
+            s = slice(i, i + self.chunk)
+            X, p, _ = self.f.apply(self.X[s], self.p[s], self.Lz[s], theta=theta)
+            K = self.tg.K(X, p, self.Lz[s])
+            out.append(self._res(K, self.Eref[i // self.Nth : (i + self.chunk) // self.Nth]))
+        return torch.cat(out)
+
+    def normal(self):
+        P = self.f.P
+        A = torch.zeros(P, P, device=self.X.device)
+        g = torch.zeros(P, device=self.X.device)
+        for i in range(0, self.N, self.chunk):
+            s = slice(i, i + self.chunk)
+            E = self.Eref[i // self.Nth : (i + self.chunk) // self.Nth]
+            K, J = self.f.jacobian(self.X[s], self.p[s], self.Lz[s],
+                                   lambda X, p: self.tg.K(X, p, self.Lz[s], grad=True))
+            r = self._res(K, E)
+            J = J.reshape(-1, self.Nth, P)
+            J = (J - J.mean(1, keepdim=True)) / (E[:, None, None] * math.sqrt(self.N))
+            J = J.reshape(-1, P)
+            g += J.T @ r
+            J = J.to(self.jd)
+            A += (J.T @ J).to(A.dtype)
+        return A, g
+
+    def step(self, geodesic=True, max_try=12):
+        r0 = self.residual()
+        L0 = float(r0 @ r0)
+        A, g = self.normal()
+        D = torch.diagonal(A).clone()
+        D = D + 1e-12 * D.max()
+        for _ in range(max_try):
+            M = A.clone()
+            M.diagonal().add_(self.lam * D)
+            C, info = torch.linalg.cholesky_ex(M)
+            if int(info) == 0:
+                d = -torch.cholesky_solve(g[:, None], C)[:, 0]
+                cand = [d]
+                if geodesic:
+                    h = 0.1
+                    rp = self.residual(self.f.theta + h * d)
+                    # r(t+hd) = r + h Jd + h^2/2 rdd ;  J^T rdd needs Jd: use -h sample
+                    rm = self.residual(self.f.theta - h * d)
+                    rdd = (rp - 2 * r0 + rm) / h**2
+                    acc = -torch.cholesky_solve(self.jtv(rdd)[:, None], C)[:, 0]
+                    if 2 * torch.sqrt((D * acc * acc).sum() / (D * d * d).sum()) <= 0.75:
+                        cand.insert(0, d + 0.5 * acc)
+                for dd in cand:
+                    th = self.f.theta + dd
+                    r = self.residual(th)
+                    L1 = float(r @ r)
+                    if math.isfinite(L1) and L1 < L0:
+                        self.f.theta = th
+                        self.lam = max(self.lam / 3, 1e-15)
+                        return L1, True
+            self.lam *= 4
+        return L0, False
+
+    @torch.enable_grad()
+    def jtv(self, v):
+        """J^T v by reverse mode (v a residual-shaped vector)"""
+        th = self.f.theta.detach().clone().requires_grad_(True)
+        tot = torch.zeros_like(th)
+        for i in range(0, self.N, self.chunk):
+            s = slice(i, i + self.chunk)
+            X, p, _ = self.f.apply(self.X[s], self.p[s], self.Lz[s], theta=th)
+            K, kX, kp = self.tg.K(X.detach(), p.detach(), self.Lz[s], grad=True)
+            E = self.Eref[i // self.Nth : (i + self.chunk) // self.Nth]
+            vv = v[s].reshape(-1, self.Nth)
+            vv = ((vv - vv.mean(1, keepdim=True)) / E[:, None]).reshape(-1, 1) / math.sqrt(self.N)
+            tot += torch.autograd.grad((X * (vv * kX)).sum() + (p * (vv * kp)).sum(), th)[0]
+        return tot.reshape(-1).detach()
