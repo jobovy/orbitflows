@@ -28,7 +28,7 @@ against the frequency ratio; dotted lines mark 1:1 and 3:2.}\label{fig:train}
 \end{figure}
 The toy alone varies in $H$ by \ntoyMed\ of $E-E_c$ (median rms, $E_c$ the energy of the circular orbit). What we learned on the way:
 \begin{itemize}\itemsep0pt
-\item \emph{Depth helps, width much less}, as in one dimension (Figure~\ref{fig:train}a and the scans in \texttt{results/scan/}).
+\item \emph{Depth helps} (Figure~\ref{fig:train}a). In short runs at a fixed number of parameters ($\sim$3000), 48 layers of width 12 and 96 of width 6 did better than 24 of width 24 (\texttt{results/scan/}).
 \item \emph{Angles matter more than tori.} With 128 angles per torus the held-out error was 1.5 times the training error, all of it between the sampled angles; 128 held-out tori were as good as the trained ones at the same angles. With 512 angles the two agree.
 \item \emph{The energy variance is not the right target near resonances.} A harmonic $\mathbf k$ of the residual moves the actions by $|\mathbf k||H_{\mathbf k}|/|\mathbf k\cdot\mathbf\Omega|$ (Equation 7 of the draft), which the energy does not show. We therefore also trained
 on the residual with its harmonics weighted by
@@ -53,7 +53,7 @@ flow, action-weighted & \nActdH & \nActFJRfar & \nActFJzfar & \nActFJRnear & \nA
 \subsection{The six-dimensional map}
 \begin{figure}[t]\centering
 \includegraphics[width=\textwidth]{../figs/sixd.pdf}
-\caption{Angles along orbits integrated in \texttt{MWPotential2014} and mapped back with the inverse. Top: departure from uniform rotation for a typical non-resonant orbit. Bottom: distribution of the rms departure
+\caption{Angles along orbits integrated in \texttt{MWPotential2014} and mapped back with the inverse. Top: departure from uniform rotation for one orbit away from the resonances (median error in $\theta_z$ among those). Bottom: distribution of the rms departure
 over 64 orbits and 20 radial periods. ``No lift'' (only $\theta_\phi$ differs from the full map) and ``no parameter term'' use the same trained flow as the full map.}\label{fig:sixd}
 \end{figure}
 \textbf{Canonicity.} With the lift the whole map is symplectic in six dimensions: $|M^{\sf T}\Omega M-\Omega|$ has a median of \nActSy\ by finite differences of the numpy map, and $10^{-13}$ by automatic differentiation of the
@@ -62,6 +62,10 @@ over 64 orbits and 20 radial periods. ``No lift'' (only $\theta_\phi$ differs fr
 
 \textbf{Angles} (Figure~\ref{fig:sixd}, Table~\ref{tab:ang}). We start 64 orbits on held-out tori, integrate them for 20 radial periods, and apply $T^{-1}$. Both corrections are needed, and both errors are larger than the error of the toy alone in the angle that they affect most:
 the parameter term for $\theta_z$, the lift for $\theta_\phi$. The actions are the same with and without them.
+
+$\theta_z$ gains less from the flow than $J_z$ does. What is left in it are mostly two kinds of lines: the slow combination $2(\Omega_z-\Omega_R)$, and harmonics of $\theta_R$ alone.
+Both follow from first-order theory. A residual $H_{\mathbf k}(\mathbf J)$ shifts the angles by $\partial/\partial\mathbf J\,[H_{\mathbf k}/(\mathbf k\cdot\mathbf\Omega)]$, which contains $(\mathbf k\cdot\mathbf\Omega)^{-2}$ and the change of the
+residual \emph{from torus to torus}. Neither loss looks at that change.
 
 \begin{table}[h]\centering
 \caption{Median over 64 orbits of the rms departure of the angles from uniform rotation, in rad.}\label{tab:ang}
@@ -73,6 +77,9 @@ flow, no lift & \nActNthR & \nActNthp & \nActNthz\\
 flow, full map & \nActFthR & \nActFthp & \nActFthz\\\bottomrule
 \end{tabular}
 \end{table}
+
+\textbf{Frequencies.} $\partial\langle H\rangle/\partial\mathbf J$ of the flow agrees with the frequencies measured along the orbits to \nActOmFR, \nActOmFp\ and \nActOmFz\ in $\Omega_R$, $\Omega_\phi$ and $\Omega_z$ (median, relative).
+The toy's own frequencies are off by \nActOmTR, \nActOmTp\ and \nActOmTz. The error of $\langle H\rangle$ is of second order in the error of the torus, so frequencies are much better than actions or angles.
 
 \begin{figure}[t]\centering
 \includegraphics[width=\textwidth]{../figs/orbit.pdf}

@@ -19,7 +19,7 @@ h = torch.load("results/heldout.pt")
 toy = (h["K0"].std(1, unbiased=False) / h["Eref"]).numpy()
 D.update(toyMed=sci(np.median(toy)), toyMax=sci(toy.max()))
 ref = np.load("results/reference.npz")
-for tag, nm in (("Act", "action_L48W20"), ("Ene", "energy_L48W20"), ("Big", "action_L64W24")):
+for tag, nm in (("Act", "action_L48W20"), ("Ene", "energy_L48W20"), ("Big", "action_L72W20")):
     try:
         g = json.load(open(f"results/{nm}.json"))
         S, d = json.load(open(f"results/eval_{nm}.json")), np.load(f"results/eval_{nm}.npz")

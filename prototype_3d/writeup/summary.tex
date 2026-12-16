@@ -1,1 +1,13 @@
-TBD
+\section*{Summary}
+\begin{enumerate}\itemsep1pt
+\item \textbf{Is there an extra term in the angle when the parameters of the toy change with the orbit? Yes.} The angle is
+$\theta_i=\partial S/\partial J_i|_{\boldsymbol\lambda}+\sum_a(\partial S/\partial\lambda_a)(\partial\lambda_a/\partial J_i)$. The second term leaves the actions and the energy loss
+unchanged, so training cannot reveal that it is missing (Section~\ref{sec:term}).
+\item \textbf{In one dimension} (vertical \texttt{MWPotential2014}, oscillator with the true frequency at each action) the angles are wrong by \noneThU\ rad rms without the term and right to \noneThC\ rad with it. Equation~(3) of
+the draft already contains it for the oscillator.
+\item \textbf{For the St\"ackel toy} galpy's interpolated family already includes the term. It has to be added only if every torus is built with its own $(\Delta,u_0)$ given as plain numbers.
+\item \textbf{The flow in the meridional plane is conditioned on $L_z$, and its lift to six dimensions is a shift of $\phi$ in closed form} (Section~\ref{sec:flow}). The lifted map is symplectic to $10^{-13}$, and it costs nothing in training.
+\item \textbf{In three dimensions} the flow lowers the energy error of the toy from \ntoyMed\ to \nEnedH\ (energy loss) on held-out tori. A loss that weights the harmonics by their effect on the action gives smaller action errors away from resonances,
+although its energy error is larger (Table~\ref{tab:loss}).
+\item \textbf{What does not work yet:} the precision is far from that in one dimension, and orbits near the 1:1 and 3:2 resonances are poor. Section~\ref{sec:res3d} and the last section say what we know about both.
+\end{enumerate}
