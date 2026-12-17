@@ -86,6 +86,17 @@ for tag, k in (("Tf", "fixed"), ("Tr", "rebuilt")):
     for v, t in (("toy", "T"), ("flow", "F"), ("refined", "R")):
         for q, x, y in zip(("JR", "Jz", "thR", "thp", "thz"), g[f"{v} all"], g[f"{v} far"]):
             D[f"par{tag}{t}{q}"], D[f"par{tag}{t}{q}far"] = sci(x), sci(y)
+d = np.load("results/deltarule.npz")
+D.update(drOO=sci(np.median(d["0.4, one"])), drOT=sci(np.median(d["0.4, torus"])), drTT=sci(np.median(d["fit, torus"])), drOOx=sci(d["0.4, one"].max()),
+         drOTx=sci(d["0.4, torus"].max()), drTTx=sci(d["fit, torus"].max()), drlo="%.1f" % (8 * d["D"].min()), drhi="%.1f" % (8 * d["D"].max()))
+g, d, e = json.load(open("results/resflag.json")), np.load("results/resflag.npz"), np.load("results/refmap_action_L48W20.npz")["orbits"][:, :2].max(1)
+k = d["kap64"].min(0)
+lim = 3e-4
+assert (k[e > lim] < 5).all()
+a = g["all"]
+D.update(flagn=str(a["n"]), flagok=str(a["n"] - a["wrong"]), flagtrap=str(a["trapped"]), flagboxa="%.1f" % (100 * g["box"]["1:1"]), flagboxb="%.1f" % (100 * g["box"]["3:2"]),
+         flagrange="%.0f" % (100 * a["kappa_range"]), flagswing="%.0f" % (100 * a["swing_err"]), flagsixT=str((k < 1).sum()), flagsixN=str((k < 5).sum()), flaglim=sci(lim, 0),
+         flagfar=sci(np.median(e[k > 5])), flagfarmax=sci(e[k > 5].max()))
 with open("writeup/numbers.tex", "w") as f:
     for k, v in D.items():
         f.write("\\newcommand{\\n%s}{%s}\n" % (k, v))

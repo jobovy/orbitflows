@@ -145,3 +145,23 @@ and all of its first derivatives in closed form. $T$ rises smoothly from 0 at 0.
 \item \textbf{Orbits.} Medians over the 64 orbits: $\delta J_R/J_R=\nmapJR$, $\delta J_z/J_z=\nmapJz$, $\delta\theta_z=\nmapthz$, against \nRfFAJR, \nRfFAJz\ and \nRfFAthz\ orbit by orbit (Table~\ref{tab:refine}). The table costs a factor of about two in the actions and up to five in the angles ($\delta\theta_\phi$); near the resonances it is as good.
 \item \textbf{Exactness.} $(\mathbf J',\boldsymbol\theta')\to(\mathbf x,\mathbf v)\to(\mathbf J',\boldsymbol\theta')$ returns to \nmapround\ at worst. The symplectic error of (\ref{eq:refmap}) is \nmapsy\ in the median and \nmapsymax\ at worst (finite differences; the largest value falls steeply with the step, which has to be small because $W$ changes quickly across a resonance).
 \end{itemize}
+
+\subsection{Going through resonances, and flagging them}\label{sec:resflag}
+The map of Section~\ref{sec:refmap} does not break at a resonance. $T$ switches the resonant harmonic off smoothly, so the map stays canonical and invertible, but there $\mathbf J'$ is not constant. What is needed is to know when this happens, and the table already says so. Near $\mathbf k\cdot\mathbf\Omega=0$, with every other harmonic removed, $H$ is that of a pendulum in $\psi=\mathbf k\cdot\boldsymbol\theta+\arg H_{\mathbf k}$ and $I$, where $\mathbf J=\mathbf J_{\rm res}+I\,\mathbf k$. We define (this $\kappa$ is not that of (\ref{eq:ho}))
+\begin{equation}
+\kappa=\frac{s\,[H_0(\mathbf J)-H_0(\mathbf J_{\rm res})+A\cos\psi]+A}{2A},\qquad A=2|H_{\mathbf k}|,\quad M=\mathbf k\cdot\frac{\partial^2H_0}{\partial\mathbf J^2}\cdot\mathbf k,\quad s=\mathrm{sgn}\,M,
+\end{equation}
+with $A$ in the second and third place taken at $\mathbf J_{\rm res}$. $\kappa$ is constant along an orbit, 0 at the centre of the island and 1 at its edge. An orbit is trapped if $\kappa<1$. The half-width of the island is $2\sqrt{A/|M|}$ in $I$. Nothing new has to be computed or trained (\texttt{resflag.py}).
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.88\textwidth]{../figs/resflag.pdf}
+\caption{Left: the islands of the 1:1 and 3:2 resonances at $L_z=1$. Right: half the range of the action $I$ along long orbits, in units of the island's half-width, against $\kappa$ from the first point of each orbit. The line is the pendulum, with no free parameter. Orbits in islands narrower than $10^{-4}$ in $I$ are not shown.}\label{fig:resflag}
+\end{figure}
+We chose \nflagn\ orbits with $\kappa<4$, half at each resonance, integrated them for 1000 radial periods and called an orbit trapped if $\psi$ never completes a turn:
+\begin{itemize}\itemsep0pt
+\item The flag, from one point of each orbit, is right for \nflagok\ of \nflagn\ orbits, of which \nflagtrap\ are trapped. The one miss is a trapped orbit at small $J_z$ (0.0018), where the stored $H_{\mathbf k}$ is tiny and gives an island only $10^{-5}$ wide in $I$. The true one is wider: $J_z$ swings by $\pm1.5$\%, ten times more than predicted. There $\kappa$ itself also varies along the orbit, which gives such cases away if a second point is available.
+\item $\kappa$ is constant along an orbit to \nflagrange\%, and the swing of the action agrees with the pendulum to \nflagswing\% (medians).
+\item Of tori drawn as for training, with random angles, \nflagboxa\% are trapped at 1:1 and \nflagboxb\% at 3:2. The 2:1 resonance lies just outside our range, where $\Omega_z/\Omega_R<1.92$. The islands of all other resonances are below 1\% of the actions in the median.
+\item Of the 64 orbits of the earlier tests, \nflagsixT\ are trapped. All orbits whose actions scatter by more than \nflaglim\ with the refinement map are among the \nflagsixN\ with $\kappa<5$; the others have a median of \nflagfar\ and at most \nflagfarmax. So $\kappa$ also works as a measure of how close an orbit is to a resonance.
+\end{itemize}
+That the pendulum describes the swing this well suggests how to treat trapped orbits later: a second canonical map inside the islands, with the action of the pendulum in place of $I$. We have not tried this. The test covers one potential, and the flag for one flow for all discs would need $H_{\mathbf k}$ in each disc.

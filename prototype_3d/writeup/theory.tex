@@ -39,7 +39,20 @@ What was missing is its form for a toy with more parameters and more degrees of 
 \subsection{The St\"ackel toy}
 The toy of three dimensions is galpy's \texttt{actionAngleStaeckelInverse} with \texttt{delta='fit'} and \texttt{u0='torus'}: each
 torus is one of the St\"ackel approximation to \texttt{MWPotential2014} with its own focal length $\Delta(\mathbf J)$ and its own
-reference curve $u_0(\mathbf J)$. The variation of $\Delta$ dilates the spheroidal coordinates, and its part of (\ref{eq:term}) that comes from the
+reference curve $u_0(\mathbf J)$.
+
+\emph{How they are chosen.} The St\"ackel approximation uses prolate spheroidal coordinates $(u,v)$ with focal length $\Delta$, and equals the true potential in the plane and along the curve $u=u_0$. Both choices follow the orbit:
+\begin{itemize}\itemsep0pt
+\item $\Delta(\mathbf J)$ minimizes the rms of the true Hamiltonian over the torus. galpy finds this minimum on a coarse grid of $7^3$ tori and replaces the result by a smooth function, a polynomial for $\ln\Delta$ that is cubic in each of an energy variable, the fraction of $I_3$ between the planar and the shell orbit, and $\ln L_z$. The family uses the polynomial, so $\Delta$ has smooth derivatives.
+\item $u_0(\mathbf J)$ has a closed form, $\Delta\sinh u_0=2R_-R_+/(R_-+R_+)$, with $R_\pm$ the radii at which the orbit's inner and outer turning spheroids cross the plane. The harmonic mean gives more weight to the inner turning point, where the vertical structure of a disc is sharpest.
+\end{itemize}
+\begin{figure}[h]\centering
+\includegraphics[width=0.95\textwidth]{../figs/torusdelta.pdf}
+\caption{Left and middle: focal length and reference radius of the toy in \texttt{MWPotential2014}, at $J_R=0.03$. Right: energy error of the toy alone on the 128 held-out tori, for one $\Delta$ and one $u_0$ for all tori ($\Delta=3.2$ kpc, the best of 3.2, 4.0 and 4.8; the curve crosses the plane at $R_0$), for the same $\Delta$ with a $u_0$ for each torus, and for our toy.}\label{fig:torusdelta}
+\end{figure}
+Over our tori $\Delta$ runs from \ndrlo\ to \ndrhi\ kpc (Figure~\ref{fig:torusdelta}). It falls as $J_z$ grows, most steeply at large $L_z$. The reference radius mainly follows $L_z$. The median energy error of the toy falls from \ndrOO\ to \ndrOT\ when $u_0$ follows the torus and to \ndrTT\ when $\Delta$ does too; the largest error falls from \ndrOOx\ to \ndrOTx\ and \ndrTTx. The price is the extra term in the angles.
+
+\emph{The term.} The variation of $\Delta$ dilates the spheroidal coordinates, and its part of (\ref{eq:term}) that comes from the
 point transformation is
 \begin{equation}
 -(R\,p_R+z\,p_z)\,\frac{\partial\ln\Delta}{\partial J_i}\,;

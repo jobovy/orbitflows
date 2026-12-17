@@ -12,7 +12,7 @@ SIZE = (5.9, 2.45)
 
 def save(f, n):
     f.savefig(f"slides/{n}.pdf")
-    if n in ("refine", "dials", "discs", "delta", "refmap"):
+    if n in ("refine", "dials", "discs", "delta", "refmap", "torusdelta", "resflag"):
         f.savefig(f"figs/{n}.pdf")  # also in the write-up
     plt.close(f)
 
@@ -219,7 +219,58 @@ def refmap():
     save(f, "refmap")
 
 
+def torusdelta():
+    """Delta and the reference curve from torus to torus, and what following them gains"""
+    d = np.load("results/deltarule.npz")
+    f, ax = plt.subplots(1, 3, figsize=(6.3, 2.3), constrained_layout=True)
+    for i, c in ((2, ORANGE), (1, INK), (0, BLUE)):
+        D, u0 = d["P"][i, 1].T
+        ax[0].semilogx(d["JZ0"], 8 * D, color=c)
+        ax[1].semilogx(d["JZ0"], 8 * D * np.sinh(u0), color=c)
+        ax[1].text(1.1e-3, 8 * (D * np.sinh(u0))[0] + 0.5, "$L_z=%.1f$" % d["LZ0"][i], color=INK, fontsize=8)
+    ax[0].text(1.5e-3, 6.5, "$L_z=1.5$", color=INK, fontsize=8)
+    ax[0].text(1.1e-3, 3.65, "$L_z=0.6$", color=INK, fontsize=8)
+    ax[0].set(xlabel=r"$J_z$ [$R_0v_0$]", title=r"focal length $\Delta$ [kpc]", ylim=(2.5, 7.1))
+    ax[1].set(xlabel=r"$J_z$ [$R_0v_0$]", title=r"$\Delta\,\sinh u_0$ [kpc]", ylim=(0, 16.5))
+    for k, c, lab in (("0.4, one", MUTED, r"one $\Delta$, one $u_0$"), ("0.4, torus", ORANGE, r"one $\Delta$, own $u_0$"), ("fit, torus", BLUE, r"own $\Delta$, own $u_0$")):
+        ecdf(ax[2], d[k], color=c, label=lab)
+    ax[2].set(xscale="log", xlabel=r"toy alone: rms $\delta H/(E-E_c)$", title="fraction of 128 tori", ylim=(-0.03, 1.75), yticks=[0, 0.5, 1])
+    ax[2].legend(loc="upper left", handlelength=1.3)
+    save(f, "torusdelta")
+
+
+def resflag():
+    """where the islands are, and the flag against long orbits"""
+    from refmap import Gen
+    from resflag import RES, Flag, swing
+    d, gen = np.load("results/resflag.npz"), Gen("results/reftable.npz")
+    f, ax = fig(size=(5.9, 2.4))
+    for (nm, k), c, z0, y in zip(list(RES.items())[:2], (BLUE, ORANGE), (0.047, 0.006), (0.056, 0.0105)):
+        F, jr = Flag(gen, k), np.linspace(0.004, 0.155, 150)
+        J = np.array([jr, 0 * jr + 1.0, 0 * jr + z0])
+        C = J + F.k[:, None] * F.centre(J)
+        C = C[:, np.isfinite(C[0])]
+        w = F(C)[1]
+        a, b = C - F.k[:, None] * w, C + F.k[:, None] * w  # the island's edges, along k
+        ax[0].fill(np.r_[a[0], b[0][::-1]], np.r_[a[2], b[2][::-1]], color=c, lw=0.8)
+        ax[0].text(0.075, y, nm, color=INK, fontsize=8)
+        print(nm, "half-width in J_z: median %.1e max %.1e" % (np.median(2 * w), 2 * w.max()))
+    ax[0].set(xlabel=r"$J_R$ [$R_0v_0$]", ylabel=r"$J_z$ [$R_0v_0$]", title="islands at $L_z=1$", xlim=(0, 0.15), ylim=(0, 0.1))
+    k = np.linspace(0, 1, 100), np.linspace(1, 4.2, 200)
+    for q in k:
+        ax[1].plot(q, swing(q - 1e-9 * (q is k[0])), color=MUTED, lw=1.2, label="pendulum" if q is k[0] else None)
+    ax[1].axvline(1, color=MUTED, lw=0.8, ls=":")
+    t = d["turns"] < 1
+    ok = d["w"] > 1e-4
+    for m, c, lab in ((t, ORANGE, "trapped"), (~t, BLUE, "not trapped")):
+        ax[1].plot(d["kap"][m & ok], (d["meas"] / np.maximum(d["w"], 1e-30))[m & ok], "o", ms=4, color=c, mec="white", mew=0.5, label=lab)
+    ax[1].set(xlabel=r"$\kappa$ from one point of the orbit", title="swing of $J$ / half-width of island", ylim=(0, 1.25), xlim=(-0.05, 4.2))
+    ax[1].legend(loc="upper right")
+    print("left out (narrow islands)", (~ok).sum())
+    save(f, "resflag")
+
+
 if __name__ == "__main__":
     import sys
-    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs", "delta", "refmap"):
+    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs", "delta", "refmap", "torusdelta", "resflag"):
         globals()[g]()

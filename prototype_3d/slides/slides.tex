@@ -41,6 +41,18 @@ For Gabriel Pfaffman and Jo Bovy, 17 December 2026\\[1mm]
 \end{itemize}
 \end{frame}
 
+\begin{frame}{Every torus of the toy has its own focal length $\Delta$ and reference curve $u_0$}\label{torusdelta}
+A St\"ackel model needs spheroidal coordinates $(u,v)$ with a focal length $\Delta$, and matches the true potential in the plane and along one curve $u=u_0$. galpy chooses both from the orbit:
+\begin{itemize}\itemsep1pt
+\item \textbf{$\Delta(\mathbf J)$} minimizes the rms of the true $H$ over the torus. It is found on a coarse grid of tori, and then replaced by a smooth polynomial in energy, $I_3$ and $\ln L_z$.
+\item \textbf{$u_0(\mathbf J)$} puts the curve inside the orbit: $\Delta\sinh u_0=2R_-R_+/(R_-+R_+)$, where $R_\pm$ are the radii at which the orbit's inner and outer turning spheroids cross the plane.
+\end{itemize}
+\vspace{-1mm}
+\begin{center}\includegraphics[width=0.72\textwidth]{torusdelta.pdf}\end{center}
+\vspace{-3mm}
+\src{Left and middle: $J_R=0.03$. $\Delta$ runs from \ndrlo\ to \ndrhi\ kpc over our tori. Right, medians: \ndrOO\ (one $\Delta=3.2$ kpc, curve through $R_0$), \ndrOT, \ndrTT.}
+\end{frame}
+
 \begin{frame}{If the toy's parameters change with the torus, the angle has an extra term}
 \[\theta_i=\frac{\partial S}{\partial J_i}\bigg|_{\boldsymbol\lambda}\;+\;{\color{ora}\sum_a\frac{\partial S}{\partial\lambda_a}\,\frac{\partial\lambda_a}{\partial J_i}}\]
 \begin{itemize}\itemsep4pt
@@ -149,7 +161,20 @@ Use $W$ as a generating function of the \emph{old} angles and the \emph{new} act
 
 \begin{frame}{Near resonances, the refinement helps until orbits are trapped}
 \figfull{resonances}
-\src{64 orbits; the larger of the $J_R$ and $J_z$ scatter. Reference: \texttt{actionAngleAdiabaticApprox}. Only \nrefBad\ orbits scatter by more than $10^{-3}$ there: trapped, or too close to the resonance.}
+\src{64 orbits; the larger of the $J_R$ and $J_z$ scatter. Reference: \texttt{actionAngleAdiabaticApprox}. Only \nrefBad\ orbits scatter by more than $10^{-3}$ there; the flag on the next slide finds \nflagsixT\ of the 64 trapped.}
+\end{frame}
+
+\begin{frame}{Resonances: the map goes through them, and one number flags them}\label{resflag}
+Near $\mathbf k\cdot\mathbf\Omega=0$ only one harmonic matters, and $H$ is that of a pendulum. We already store all of it:\vspace{-1mm}
+\[\kappa=\frac{\pm\big[H_0(\mathbf J)-H_0(\mathbf J_{\rm res})+A\cos\psi\big]+A}{2A},\qquad A=2|H_{\mathbf k}|,\quad\psi=\mathbf k\cdot\boldsymbol\theta+\arg H_{\mathbf k}\]
+\vspace{-5mm}
+\begin{center}\includegraphics[width=0.6\textwidth]{resflag.pdf}\end{center}
+\vspace{-3.5mm}
+\begin{itemize}\itemsep0pt
+\item \textbf{$\kappa<1$: trapped.} Right for \nflagok\ of \nflagn\ orbits near resonances, from \emph{one} point each (checked over 1000 radial periods).
+\item The map skips the resonant harmonic smoothly, so it stays canonical there. In an island, $\mathbf J'$ swings as the pendulum predicts.
+\item Trapped share of our range: \nflagboxa\% in 1:1, \nflagboxb\% in 3:2. 2:1 is outside it, and all others are much narrower.
+\end{itemize}
 \end{frame}
 
 \begin{frame}{One flow for a range of discs works in 1D, even with a fixed toy}\label{par1d}
@@ -198,7 +223,7 @@ toy from the fit & \nparTtRJR & \nparTtRJz & \nparTtRthz\\\bottomrule
 \begin{itemize}\itemsep6pt
 \item \textbf{The flow alone stays at a few $10^{-4}$} in the actions. Going from 48 to 72 layers barely helps.
 \item \textbf{The stored refinement is for one potential.} For a flow that depends on the disc, we still refine orbit by orbit.
-\item \textbf{Close to the 1:1 and 3:2 resonances} errors stay large, and trapped orbits have no torus of this kind at all.
+\item \textbf{Close to the 1:1 and 3:2 resonances} errors stay large, and trapped orbits have no torus of this kind at all. We can flag them (slide~\ref{resflag}), but not yet map them.
 \item \textbf{Not done:} fixing the zero point of the angles, to compare with other codes.
 \end{itemize}
 \end{frame}
@@ -208,7 +233,7 @@ toy from the fit & \nparTtRJR & \nparTtRJz & \nparTtRthz\\\bottomrule
 \item \textbf{Flow plus refinement as the method for 3D?} A modest flow and a canonical correction do much better than a deeper flow.
 \item \textbf{The refinement for many potentials:} fit $H_{\mathbf k}$ in the disc's parameters too, like the toy? Or apply the refinement twice, for higher order?
 \item \textbf{Changing the potential:} the toy can follow it cheaply. Which parameters next: halo, bulge?
-\item \textbf{Trapped orbits:} exclude them from training, or report them separately?
+\item \textbf{Trapped orbits:} flag them for now? Later, a pendulum as a second toy inside the islands could give them their own actions.
 \item \textbf{The paper:} how much of 3D goes in? The general angle term and the $\phi$ shift could go in Appendix~A now.
 \end{enumerate}
 \end{frame}

@@ -1,0 +1,53 @@
+{
+ "box": {
+  "1:1": 0.0261,
+  "3:2": 0.004,
+  "2:1": 0.0
+ },
+ "n": 160,
+ "1:1": {
+  "n": 80,
+  "trapped": 22,
+  "flagged": 22,
+  "both": 22,
+  "wrong": 0,
+  "wrong_kappa": [],
+  "kappa_range": 0.009597333715948037,
+  "swing_err": 0.03909080225972067
+ },
+ "3:2": {
+  "n": 80,
+  "trapped": 25,
+  "flagged": 24,
+  "both": 24,
+  "wrong": 1,
+  "wrong_kappa": [
+   2.855
+  ],
+  "kappa_range": 0.013750154836300488,
+  "swing_err": 0.020099213328265475
+ },
+ "2:1": {
+  "n": 0,
+  "trapped": 0,
+  "flagged": 0,
+  "both": 0,
+  "wrong": 0,
+  "wrong_kappa": [],
+  "kappa_range": NaN,
+  "swing_err": NaN
+ },
+ "all": {
+  "n": 160,
+  "trapped": 47,
+  "flagged": 46,
+  "both": 46,
+  "wrong": 1,
+  "wrong_kappa": [
+   2.855
+  ],
+  "kappa_range": 0.011578338931147014,
+  "swing_err": 0.029512484100181813
+ },
+ "seconds": 514.7905921936035
+}
