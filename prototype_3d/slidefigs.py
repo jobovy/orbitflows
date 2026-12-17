@@ -12,7 +12,7 @@ SIZE = (5.9, 2.45)
 
 def save(f, n):
     f.savefig(f"slides/{n}.pdf")
-    if n in ("refine", "dials"):
+    if n in ("refine", "dials", "discs"):
         f.savefig(f"figs/{n}.pdf")  # also in the write-up
     plt.close(f)
 
@@ -175,7 +175,20 @@ def dials():
     save(f, "dials")
 
 
+def discs():
+    """3D: orbits in discs that the flow was not trained on, for the two toys"""
+    f, ax = plt.subplots(1, 2, figsize=(6.9, 2.2), constrained_layout=True, sharex=True, sharey=True)
+    for a, k, nm in zip(ax, ("fixed", "rebuilt"), ("same toy for every disc", "toy rebuilt for each disc")):
+        d = np.load(f"results/evp_{k}.npz")
+        for v, c, lab in (("toy", MUTED, "toy"), ("flow", BLUE, "flow"), ("refined", ORANGE, "flow + refinement")):
+            ecdf(a, d[v + "_dJ"][:, [0, 2]].max(1), color=c, label=lab)
+        a.set(xscale="log", xlabel=r"scatter $\delta J/J$ along the orbit", title=nm, ylim=(-0.03, 1.03))
+    ax[0].set_ylabel("fraction of orbits")
+    f.legend(*ax[1].get_legend_handles_labels(), loc="outside right center", handlelength=1.5)
+    save(f, "discs")
+
+
 if __name__ == "__main__":
     import sys
-    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials"):
+    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs"):
         globals()[g]()

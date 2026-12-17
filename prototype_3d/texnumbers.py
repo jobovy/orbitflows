@@ -63,6 +63,15 @@ for tag, k in (("F", "fixed"), ("M", "matched")):
               f"par{tag}dOm": sci(g["dOm"]), f"par{tag}dthe": sci(g["dthe"][0])})
     for q in ("dJ", "dth"):
         D[f"par{tag}{q}"], D[f"par{tag}{q}max"] = sci(g[q][0]), sci(g[q][1])
+D["parTP"] = str(json.load(open("results/par_fixed_L48W20.json"))["P"])
+for tag, k in (("Tf", "fixed"), ("Tr", "rebuilt")):
+    g, l = json.load(open(f"results/evp_{k}.json")), json.load(open(f"results/par_{k}_L48W20.json"))["log"][-1]
+    h, d = torch.load(f"results/par_{k}_held.pt"), np.load(f"results/evp_{k}.npz")
+    D.update({f"par{tag}held": sci(l[3]), f"par{tag}heldmax": sci(l[5]), f"par{tag}H": "%.1f" % (l[1] / 3600), f"par{tag}toy": sci(np.median(h["toy"].numpy())),
+              f"par{tag}near": str(g["nnear"]), f"par{tag}bad": str(int((d["refined_dJ"][:, [0, 2]].max(1) > 1e-3).sum())), f"par{tag}Om": sci(max(g["Om"]))})
+    for v, t in (("toy", "T"), ("flow", "F"), ("refined", "R")):
+        for q, x, y in zip(("JR", "Jz", "thR", "thp", "thz"), g[f"{v} all"], g[f"{v} far"]):
+            D[f"par{tag}{t}{q}"], D[f"par{tag}{t}{q}far"] = sci(x), sci(y)
 with open("writeup/numbers.tex", "w") as f:
     for k, v in D.items():
         f.write("\\newcommand{\\n%s}{%s}\n" % (k, v))

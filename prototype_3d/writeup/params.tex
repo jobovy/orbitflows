@@ -24,4 +24,30 @@ The two toys end up equally good (Table~\ref{tab:par1d}), so in one dimension th
 The parameter term of Section~\ref{sec:term} is unchanged, since it belongs to the toy: leaving it out gives an angle error of \nparFdthe\ rad (fixed toy).
 
 \subsection{Three dimensions}
-The same test with the St\"ackel toy is still training, so there are no results here yet.
+The flow is the 48-layer one of Section~\ref{sec:res3d} with the three new inputs (\nparTP\ parameters), trained with the energy loss. Again there are two toys:
+\begin{itemize}\itemsep0pt
+\item \emph{fixed}: the St\"ackel family of \texttt{MWPotential2014} for every disc, carried over in the dimensionless $(X,p)$. With $P_{\boldsymbol\mu}$ the change of coordinates in the disc $\boldsymbol\mu$, the map is $P_{\boldsymbol\mu}^{-1}\circ F_{L_z,\boldsymbol\mu}\circ P_0\circ\tau_0$, and galpy is not needed for a new disc. Trained on 2048 discs with one torus each, for \nparTfH~h.
+\item \emph{rebuilt}: a new St\"ackel family for each disc, which takes galpy about 30~s. Trained on 640 discs with two tori each, for \nparTrH~h, starting from the flow for the single disc.
+\end{itemize}
+The tests use 32 discs that were not trained on: 128 tori for the energy error, and two integrated orbits in each disc for actions and angles (the same 64 orbits for both toys).
+\begin{table}[h]\centering
+\caption{One flow for all discs, in three dimensions. Medians in unseen discs. The last row repeats the single-disc flow of Table~\ref{tab:refine}, which was trained with the action-weighted loss and tested on other orbits.}\label{tab:par3d}
+\small\setlength{\tabcolsep}{4pt}\begin{tabular}{lcccccc}\toprule
+ & $\delta H/(E-E_c)$ & $\delta J_R/J_R$ & $\delta J_z/J_z$ & $\delta\theta_R$ & $\delta\theta_\phi$ & $\delta\theta_z$\\\midrule
+fixed toy alone & \nparTftoy & \nparTfTJR & \nparTfTJz & \nparTfTthR & \nparTfTthp & \nparTfTthz\\
+\quad + flow & \nparTfheld & \nparTfFJR & \nparTfFJz & \nparTfFthR & \nparTfFthp & \nparTfFthz\\
+\quad + flow, refined ($256^2$) & & \nparTfRJR & \nparTfRJz & \nparTfRthR & \nparTfRthp & \nparTfRthz\\\midrule
+rebuilt toy alone & \nparTrtoy & \nparTrTJR & \nparTrTJz & \nparTrTthR & \nparTrTthp & \nparTrTthz\\
+\quad + flow & \nparTrheld & \nparTrFJR & \nparTrFJz & \nparTrFthR & \nparTrFthp & \nparTrFthz\\
+\quad + flow, refined ($256^2$) & & \nparTrRJR & \nparTrRJz & \nparTrRthR & \nparTrRthp & \nparTrRthz\\\midrule
+single disc, flow, refined ($256^2$) & & \nRfFAJR & \nRfFAJz & \nRfFAthR & \nRfFAthp & \nRfFAthz\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=0.98\textwidth]{../figs/discs.pdf}
+\caption{The larger of the $J_R$ and $J_z$ scatter along 64 orbits in 32 discs that the flow was not trained on.}\label{fig:discs}
+\end{figure}
+
+With the rebuilt toy and the refinement, the flow for all discs is as accurate as the flow for one disc (Table~\ref{tab:par3d}). With the fixed toy it is about three times less accurate after the refinement, but needs nothing from galpy for a new disc. Unlike in one dimension, the toy matters here: the fixed toy starts
+from an energy error about ten times larger, and the flow was still improving slowly when we stopped. The median frequency error is at most \nparTfOm\ (fixed) and \nparTrOm\ (rebuilt). Near the 1:1 and 3:2 resonances the refinement does not rescue everything: with either toy, the actions of \nparTfbad\ (fixed) and \nparTrbad\ (rebuilt) of the 64 orbits
+still scatter by more than $10^{-3}$, nearly all of them among the \nparTrnear\ near these resonances. We did not run the independent reference for these orbits, so we cannot say how many of them are trapped.
