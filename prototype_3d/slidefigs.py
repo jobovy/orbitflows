@@ -12,7 +12,7 @@ SIZE = (5.9, 2.45)
 
 def save(f, n):
     f.savefig(f"slides/{n}.pdf")
-    if n in ("refine", "dials", "discs", "delta", "refmap", "torusdelta", "resflag"):
+    if n in ("refine", "dials", "discs", "delta", "refmap", "torusdelta", "resflag", "lamdelta"):
         f.savefig(f"figs/{n}.pdf")  # also in the write-up
     plt.close(f)
 
@@ -270,7 +270,29 @@ def resflag():
     save(f, "resflag")
 
 
+def lamdelta():
+    """Delta(J, disc) and Delta sinh u0 (J, disc) against each parameter of the disc"""
+    d = np.load("results/lamdelta.npz")
+    f, ax = plt.subplots(2, 3, figsize=(6.3, 3.0), constrained_layout=True, sharex="col", sharey="row")
+    for i, nm in enumerate(("mass", "scale length", "scale height")):
+        for q in range(2):
+            a = ax[q, i]
+            for j, c in enumerate((BLUE, INK, ORANGE)):
+                a.plot(np.exp(d["x"] * d["HP"][i]), 8 * d["fit"][i, :, q, j], color=c, lw=1.3, label="$J_z=%g$" % d["jz"][j])
+                a.plot(np.exp(d["xb"] * d["HP"][i]), 8 * d["built"][i, :, q, j], "o", ms=4, color=c, mec="white", mew=0.5)
+            a.set_xscale("log")
+            t = [0.7, 1, 1.4] if i < 2 else [0.6, 1, 1.6]
+            a.set_xticks(t, ["%g" % v for v in t])
+            a.minorticks_off()
+        ax[0, i].set_title("disc " + nm)
+        ax[1, i].set_xlabel(nm + " / standard")
+    ax[0, 0].set_ylabel(r"$\Delta$ [kpc]")
+    ax[1, 0].set_ylabel(r"$\Delta\,\sinh u_0$ [kpc]")
+    f.legend(*ax[0, 0].get_legend_handles_labels(), loc="outside right center", handlelength=1.3)
+    save(f, "lamdelta")
+
+
 if __name__ == "__main__":
     import sys
-    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs", "delta", "refmap", "torusdelta", "resflag"):
+    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs", "delta", "refmap", "torusdelta", "resflag", "lamdelta"):
         globals()[g]()

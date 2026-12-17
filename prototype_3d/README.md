@@ -15,6 +15,7 @@ term of the angle, the Lz lift), the 1D test, the 3D results, and what is left t
 | `refine.py` | first-order canonical refinement after the flow, orbit by orbit |
 | `refmap.py` | the same refinement as a stored, exactly canonical map with an inverse |
 | `resflag.py` | flags orbits trapped by a resonance, from one point and the stored table |
+| `lamdelta.py` | the toy's focal length and reference curve as functions of the disc's parameters |
 | `deltarule.py` | the toy's focal length and reference curve over the tori, and what following them gains |
 | `train.py`, `evaluate.py`, `reference.py` | 3D training, tests on integrated orbits, independent actions |
 | `backend_demo.py` | the whole 6D map in torch, differentiated |

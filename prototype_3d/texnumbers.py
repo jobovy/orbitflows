@@ -89,6 +89,11 @@ for tag, k in (("Tf", "fixed"), ("Tr", "rebuilt")):
 d = np.load("results/deltarule.npz")
 D.update(drOO=sci(np.median(d["0.4, one"])), drOT=sci(np.median(d["0.4, torus"])), drTT=sci(np.median(d["fit, torus"])), drOOx=sci(d["0.4, one"].max()),
          drOTx=sci(d["0.4, torus"].max()), drTTx=sci(d["fit, torus"].max()), drlo="%.1f" % (8 * d["D"].min()), drhi="%.1f" % (8 * d["D"].max()))
+d = np.load("results/lamdelta.npz")
+D.update(ldD=sci(d["err"][0], 0), ldu=sci(d["err"][1], 0))
+for i, q in enumerate("Mab"):
+    r = 100 * (d["fit"][i].max(0) / d["fit"][i].min(0) - 1).max(1)
+    D["ldD" + q], D["ldu" + q] = "%.0f" % r[0], "%.0f" % r[1]
 g, d, e = json.load(open("results/resflag.json")), np.load("results/resflag.npz"), np.load("results/refmap_action_L48W20.npz")["orbits"][:, :2].max(1)
 k = d["kap64"].min(0)
 lim = 3e-4

@@ -41,8 +41,8 @@ For Gabriel Pfaffman and Jo Bovy, 17 December 2026\\[1mm]
 \end{itemize}
 \end{frame}
 
-\begin{frame}{Every torus of the toy has its own focal length $\Delta$ and reference curve $u_0$}\label{torusdelta}
-A St\"ackel model needs spheroidal coordinates $(u,v)$ with a focal length $\Delta$, and matches the true potential in the plane and along one curve $u=u_0$. galpy chooses both from the orbit:
+\begin{frame}{The toy for one potential: each orbit has its own $\Delta$ and $u_0$}\label{torusdelta}
+A St\"ackel model needs spheroidal coordinates $(u,v)$ with a focal length $\Delta$, and matches the true potential in the plane and along one curve $u=u_0$. We use galpy's rules throughout (\texttt{delta='fit'}, \texttt{u0='torus'}):
 \begin{itemize}\itemsep1pt
 \item \textbf{$\Delta(\mathbf J)$} minimizes the rms of the true $H$ over the torus. It is found on a coarse grid of tori, and then replaced by a smooth polynomial in energy, $I_3$ and $\ln L_z$.
 \item \textbf{$u_0(\mathbf J)$} puts the curve inside the orbit: $\Delta\sinh u_0=2R_-R_+/(R_-+R_+)$, where $R_\pm$ are the radii at which the orbit's inner and outer turning spheroids cross the plane.
@@ -203,15 +203,25 @@ single-disc flow + refinement (other orbits) & & \nRfFAJR & \nRfFAJz & \nRfFAthz
 \src{48 layers. Inputs: disc mass and scale length ($\times0.70$--$1.42$), scale height ($\times0.61$--$1.65$). $\delta H$: 128 tori.}
 \end{frame}
 
-\begin{frame}{The toy can follow the disc at almost no cost: \ntabs~s instead of 30~s}\label{table}
-\begin{center}\includegraphics[width=0.7\textwidth]{delta.pdf}\end{center}
-\vspace{-2.5mm}
+\begin{frame}{The toy for any disc: $\Delta(\mathbf J,M,a,b)$ and $u_0(\mathbf J,M,a,b)$ as smooth functions}\label{lamdelta}
+\begin{center}\includegraphics[width=0.72\textwidth]{lamdelta.pdf}\end{center}
+\vspace{-3mm}
 \begin{itemize}\itemsep1pt
-\item $\Delta$, $u_0$ and the tori become smooth functions of the disc's parameters, fitted once to toys in \ntabnodes\ discs. Lines: fit. Points: built directly.
-\item Still symplectic, with no new angle term: the disc's parameters are constant along an orbit.
+\item Lines: one fit. Points: galpy's own optimum in that disc. They agree to \nldD. ($J_R=0.03$, $L_z=1$; $M$, $a$, $b$: disc mass, scale length, scale height.)
+\item \textbf{$\Delta$ follows the scale length}: it changes by up to \nldDa\%, against \nldDb\% with the scale height and \nldDM\% with the mass.
+\item \textbf{The reference radius follows the mass} (\nlduM\%), because an orbit of given actions is smaller in a heavier disc.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{This costs \ntabs~s per disc instead of 30~s, with no loss of accuracy}\label{table}
+\begin{itemize}\itemsep4pt
+\item galpy stores each potential's toy as tables on a grid of orbits: the actions, $\Delta$, and the maps of the two oscillations (which carry $u_0$), with their derivatives.
+\item We write \emph{every table entry} as a polynomial of degree \ntabdeg\ in $(\ln M,\ln a,\ln b)$, \ntabterms\ terms, fitted once to toys in \ntabnodes\ discs. Fitting only $\Delta$ and $u_0$ would save little: building the tori is the slow part.
+\item Still symplectic, with no new angle term: $\partial\Delta/\partial\mathbf J$ enters the angles, but the disc's parameters are constant along an orbit.
+\item Energy error of the toy alone in unseen discs: \nparTftoy\ with the standard disc's toy, \ntabtoy\ with this one, \ntabtoyb\ if rebuilt.
 \item As accurate as a rebuilt toy, and the \emph{same trained flow} works unchanged:
 \end{itemize}
-\vspace{-1mm}
+\vspace{1mm}
 \begin{center}\footnotesize\begin{tabular}{lccc}\toprule
 flow + refinement, 64 orbits in unseen discs & $\delta J_R/J_R$ & $\delta J_z/J_z$ & rms $\delta\theta_z$ [rad]\\\midrule
 toy rebuilt for each disc & \nparTrRJR & \nparTrRJz & \nparTrRthz\\

@@ -58,9 +58,11 @@ computing the tori. But the family is, for one potential, a set of smooth tables
 once in 6 minutes on 44 cores (\texttt{toytable.py}). The tables of a new disc then take \ntabs~s.
 
 \begin{figure}[h]\centering
-\includegraphics[width=0.85\textwidth]{../figs/delta.pdf}
-\caption{Focal length of the toy at $J_R=0.03$, $L_z=1$ as one parameter of the disc is changed. Lines: the fit. Points: families built in that disc.}\label{fig:delta}
+\includegraphics[width=0.95\textwidth]{../figs/lamdelta.pdf}
+\caption{The toy as a function of the orbit and of the disc: focal length $\Delta(\mathbf J,\boldsymbol\mu)$ (top) and reference radius $\Delta\sinh u_0$ (bottom), as one parameter of the disc is changed at fixed actions $J_R=0.03$, $L_z=1$. Lines: the fit. Points: families built in that disc, with galpy's own optimal $\Delta$ and $u_0$.}\label{fig:delta}
 \end{figure}
+Figure~\ref{fig:delta} shows the result. $\Delta$ depends mostly on the scale length of the disc: at fixed actions it changes by up to \nldDa\% over our range, against \nldDb\% with the scale height and \nldDM\% with the mass. The reference radius depends mostly on the mass (\nlduM\%), since an orbit of given actions is smaller in a heavier disc, and hardly on the scale height (\nldub\%). The fit agrees with the families built in those discs to \nldD\ in $\Delta$ and \nldu\ in the radius.
+
 The map stays canonical, whatever the error of the fit: at any $\boldsymbol\mu$ the tables define one generating function interpolated in $\mathbf J$. $\boldsymbol\mu$ is constant along an orbit, so it adds nothing to the angles, and the term of Section~\ref{sec:term} still involves only $\partial\boldsymbol\lambda/\partial\mathbf J$. In the 32 unseen discs we find:
 \begin{itemize}\itemsep0pt
 \item a symplectic error of \ntabsy\ (median, finite differences), and an inverse that is exact to \ntabround;
