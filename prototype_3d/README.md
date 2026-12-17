@@ -9,6 +9,9 @@ term of the angle, the Lz lift), the 1D test, the 3D results, and what is left t
 | `potential.py` | MWPotential2014 in torch, canonical coordinates |
 | `toy.py`, `make_data.py` | Staeckel family (galpy), its inverse, training tori |
 | `run_1d.py` | 1D test of the parameter term |
+| `run_1d_params.py` | 1D, one flow for all disc masses, scale lengths and scale heights |
+| `make_data_params.py`, `evaluate_params.py` | the same in 3D: tori in many discs, tests in unseen discs |
+| `refine.py` | first-order canonical refinement after the flow |
 | `train.py`, `evaluate.py`, `reference.py` | 3D training, tests on integrated orbits, independent actions |
 | `backend_demo.py` | the whole 6D map in torch, differentiated |
 | `figures.py`, `texnumbers.py` | figures and every number in the write-up, from `results/` |

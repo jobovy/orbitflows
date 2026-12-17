@@ -1,0 +1,27 @@
+\section{A flow that depends on the parameters of the potential}\label{sec:params}
+Here the flow also takes $\boldsymbol\mu=(\ln M,\ln a,\ln b)$, the mass, scale length and scale height of the Miyamoto--Nagai disc relative to \texttt{MWPotential2014}; bulge and halo stay as they are. They enter each layer next to $\ell$, as
+$c_k\ell+\mathbf c'_k\cdot\boldsymbol\mu$. They are constants of the motion with no conjugate coordinate, so no lift is needed and the map is symplectic at every $\boldsymbol\mu$. The range is a factor 0.70 to 1.42 in $M$ and $a$, and 0.61 to 1.65 in $b$.
+
+\subsection{One dimension}
+The setting is that of Section~\ref{sec:res1d}: the vertical motion at $R=R_0$, now in any disc of the range. One flow (16 layers of width 32, \nparFP\ parameters) is trained on 512 discs with one torus each. There are two choices of toy:
+\begin{itemize}\itemsep0pt
+\item \emph{fixed}: the oscillator with the $\omega(J)$ of the standard disc, for every disc. The flow does all of the work, and nothing has to be computed for a new disc.
+\item \emph{matched}: the oscillator with the true $\omega(J)$ of each disc.
+\end{itemize}
+\begin{table}[h]\centering
+\caption{One flow for all discs, in one dimension. Medians for the flow (second column: the toy alone), with the largest value in brackets: $\delta H/E$ over 128 unseen discs; $\delta J/J$ and $\delta\theta$ along integrated orbits in 64 of them. The last column is the largest error of $\Omega(J)$ in Figure~\ref{fig:dial}.}\label{tab:par1d}
+\small\setlength{\tabcolsep}{4pt}\begin{tabular}{lccccc}\toprule
+toy & toy $\delta H/E$ & $\delta H/E$ & $\delta J/J$ & $\delta\theta$ [rad] & $\delta\Omega/\Omega$\\\midrule
+fixed & \nparFtoy & \nparFheld\ (\nparFheldmax) & \nparFdJ\ (\nparFdJmax) & \nparFdth\ (\nparFdthmax) & (\nparFdOm)\\
+matched & \nparMtoy & \nparMheld\ (\nparMheldmax) & \nparMdJ\ (\nparMdJmax) & \nparMdth\ (\nparMdthmax) & (\nparMdOm)\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[h]\centering
+\includegraphics[width=0.9\textwidth]{../figs/dials.pdf}
+\caption{Vertical frequency against action as one parameter of the disc is changed. Lines: quadrature. Points: $d\langle H\rangle/dJ$ of the one trained flow (fixed toy). $R_0=8$ kpc; actions and frequencies in units of $R_0v_0$ and $v_0/R_0$.}\label{fig:dial}
+\end{figure}
+The two toys end up equally good (Table~\ref{tab:par1d}), so in one dimension the toy does not have to follow the potential. The flow is about 20 times less accurate than the flow for a single disc (Section~\ref{sec:res1d}), which has only one potential to learn.
+The parameter term of Section~\ref{sec:term} is unchanged, since it belongs to the toy: leaving it out gives an angle error of \nparFdthe\ rad (fixed toy).
+
+\subsection{Three dimensions}
+The same test with the St\"ackel toy is still training, so there are no results here yet.

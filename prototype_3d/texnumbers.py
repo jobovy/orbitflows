@@ -57,6 +57,12 @@ for tag, fn in (("RfF", "refine_action_L48W20_n256"), ("RfFc", "refine_action_L4
         for v, u in ((v, "B" if v == "before" else "A") for v in ("before", "refined") if f"{v} {lab}" in g):
             for q, x in zip(("JR", "Jz", "thR", "thp", "thz"), g[f"{v} {lab}"]):
                 D[f"{tag}{u}{q}{l}"] = sci(x)
+for tag, k in (("F", "fixed"), ("M", "matched")):
+    g = json.load(open(f"results/oned_par_{k}.json"))
+    D.update({f"par{tag}P": str(g["P"]), f"par{tag}toy": sci(g["toy"]), f"par{tag}held": sci(g["held"]), f"par{tag}heldmax": sci(g["heldmax"]),
+              f"par{tag}dOm": sci(g["dOm"]), f"par{tag}dthe": sci(g["dthe"][0])})
+    for q in ("dJ", "dth"):
+        D[f"par{tag}{q}"], D[f"par{tag}{q}max"] = sci(g[q][0]), sci(g[q][1])
 with open("writeup/numbers.tex", "w") as f:
     for k, v in D.items():
         f.write("\\newcommand{\\n%s}{%s}\n" % (k, v))

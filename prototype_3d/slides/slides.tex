@@ -63,7 +63,7 @@ $L_z$ is the momentum conjugate to $\phi$, not an external parameter. If a layer
 \begin{itemize}\itemsep4pt
 \item In closed form for our layers, and not needed during training.
 \item The full 6D map is then symplectic to $10^{-13}$ (automatic differentiation, with galpy v2 as the toy). Without the shift the error is \nActSyN.
-\item Parameters of the \emph{potential} can enter the flow in the same way, and need no shift. Not tried yet.
+\item Parameters of the \emph{potential} can enter the flow in the same way, and need no shift (slide~\ref{par1d}).
 \end{itemize}
 \end{frame}
 
@@ -136,6 +136,17 @@ flow, 48 layers + refinement & \nRfFAJR & \nRfFAJz & \nRfFAthz\\\bottomrule
 \begin{frame}{Near resonances, the refinement helps until orbits are trapped}
 \figfull{resonances}
 \src{64 orbits; the larger of the $J_R$ and $J_z$ scatter. Reference: \texttt{actionAngleAdiabaticApprox}. Only \nrefBad\ orbits scatter by more than $10^{-3}$ there: trapped, or too close to the resonance.}
+\end{frame}
+
+\begin{frame}{One flow for a range of discs works in 1D, even with a fixed toy}\label{par1d}
+\begin{center}\includegraphics[width=0.75\textwidth]{dials.pdf}\end{center}
+\vspace{-3mm}
+\begin{itemize}\itemsep1pt
+\item Mass, scale length and scale height are extra inputs. Lines: exact. Points: the trained flow.
+\item In discs it never saw (medians): energy error \nparFheld\ (toy \nparFtoy), actions constant to \nparFdJ\ along orbits, angles good to \nparFdth\ rad.
+\item Same toy for every disc. Matching it to each disc does no better (\nparMheld).
+\end{itemize}
+\src{Vertical motion at $R_0$; trained on 512 discs. The 3D version, with the St\"ackel toy, is still training.}
 \end{frame}
 
 \begin{frame}{What does not work well yet}

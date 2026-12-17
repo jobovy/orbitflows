@@ -12,7 +12,7 @@ SIZE = (5.9, 2.45)
 
 def save(f, n):
     f.savefig(f"slides/{n}.pdf")
-    if n == "refine":
+    if n in ("refine", "dials"):
         f.savefig(f"figs/{n}.pdf")  # also in the write-up
     plt.close(f)
 
@@ -160,7 +160,22 @@ def resonances():
     save(f, "resonances")
 
 
+def dials():
+    """1D: the vertical frequency as each parameter of the disc is changed"""
+    d, HP = np.load("results/oned_par_fixed.npz"), (0.35, 0.35, 0.5)
+    f, ax = plt.subplots(1, 3, figsize=SIZE, constrained_layout=True, sharey=True)
+    for i, nm in enumerate(("mass", "scale length", "scale height")):
+        for k, c in ((1, ORANGE), (0, INK), (-1, BLUE)):
+            J, Om, ex = d[f"dial{i}{k}"]
+            ax[i].semilogx(J, ex, color=c, lw=1.2)
+            ax[i].semilogx(J[1::4], Om[1::4], "o", ms=4, color=c, mec="white", mew=0.5, label=r"$\times%.2f$" % np.exp(k * HP[i]))
+        ax[i].set(title="disc " + nm, xlabel=r"$J_z$ [$R_0v_0$]", ylim=(0.8, 3.6))
+        ax[i].legend(loc="lower left", handletextpad=0.1)
+    ax[0].set_ylabel(r"$\Omega_z$ [$v_0/R_0$]")
+    save(f, "dials")
+
+
 if __name__ == "__main__":
     import sys
-    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances"):
+    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials"):
         globals()[g]()
