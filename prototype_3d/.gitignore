@@ -9,3 +9,4 @@ __pycache__/
 results/par_*_train.pt
 results/toytable.npz
 results/toytable_nodes.npz
+results/reftable.npz

@@ -64,6 +64,13 @@ for tag, k in (("F", "fixed"), ("M", "matched")):
     for q in ("dJ", "dth"):
         D[f"par{tag}{q}"], D[f"par{tag}{q}max"] = sci(g[q][0]), sci(g[q][1])
 D["parTP"] = str(json.load(open("results/par_fixed_L48W20.json"))["P"])
+g = json.load(open("results/refmap_action_L48W20.json"))
+q = np.load("results/refmap_action_L48W20.npz")
+D.update(mapdHf=sci(g["dH flow"][0]), mapdH=sci(g["dH refined"][0]), mapdHmax=sci(g["dH refined"][1]), mapgain="%.0f" % (g["dH flow"][0] / g["dH refined"][0]),
+         mapround=sci(max(g["round J"][1], g["round theta"][1]), 0), mapsy=sci(g["sympl refinement 2.5e-05"][0]), mapsymax=sci(g["sympl refinement 6.25e-06"][1]), mapsyf=sci(g["sympl full 2.5e-05"][0]))
+for l, u in (("all", ""), ("near", "near")):
+    for k, x in zip(("JR", "Jz", "thR", "thp", "thz"), g[f"orbits {l}"]):
+        D[f"map{k}{u}"] = sci(x)
 t = json.load(open("results/toytable_test.json"))
 D.update(tabs="%.2f" % t["seconds"][0], tabtoy=sci(t["table"][0]), tabtoyb=sci(t["rebuilt"][0]), tabdx=sci(t["dx"][0]), tabdxmax=sci(t["dx"][1]), tabsy=sci(t["sympl"][0]),
          tabround=sci(t["round"][1], 0), tabnodes=str(t["nodes"]), tabdeg=str(t["deg"]), tabterms=str(t["deg%d" % t["deg"]][0]), tabdD=sci(t["ddial"]))

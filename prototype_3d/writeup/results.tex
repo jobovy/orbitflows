@@ -120,3 +120,28 @@ flow, 48 layers, refined ($256^2$) & \nRfFAJR & \nRfFAJz & \nRfFAthR & \nRfFAthp
 Table~\ref{tab:refine} and Figure~\ref{fig:refine} show three things. The refinement gains much more than further layers do. What remains is of second order in $H_{\mathbf k}$, so the flow is needed: the refined flow is about 20 times better in the actions than the refined toy.
 For the toy a finer grid changes nothing, because the second order dominates; for the flow it still helps, so the sampling of the angles is the limit there. Near the resonances (the same 20 orbits as before) the actions improve from \nRfFBJRnear\ to \nRfFAJRnear\ ($J_R$) and from
 \nRfFBJznear\ to \nRfFAJznear\ ($J_z$), but orbits that are trapped stay wrong.
+
+\subsection{The refinement as an exactly canonical map}\label{sec:refmap}
+Section~\ref{sec:refine} evaluates $W$ at the old angles \emph{and} old actions, which is canonical to first order only, and it needs a grid of angles on the torus of every orbit. Both limits go away if $W$ generates a map in mixed variables, the old angles and the new actions:
+\begin{equation}
+\mathbf J=\mathbf J'-\frac{\partial W}{\partial\boldsymbol\theta}(\boldsymbol\theta,\mathbf J'),\qquad
+\boldsymbol\theta'=\boldsymbol\theta-\frac{\partial W}{\partial\mathbf J'}(\boldsymbol\theta,\mathbf J').
+\label{eq:refmap}
+\end{equation}
+This is canonical for any smooth $W$, so errors in $W$ cost accuracy but never canonicity. It can be solved in both directions by fixed-point iteration: for $\mathbf J'$ from $(\mathbf J,\boldsymbol\theta)$, and for $\boldsymbol\theta$ from $(\mathbf J',\boldsymbol\theta')$. $L_z$ does not change, and $\partial W/\partial L_z$ shifts $\theta_\phi$, as in (\ref{eq:lift}).
+
+$W$ itself is hard to tabulate, because of its small divisors, but $H_{\mathbf k}(\mathbf J)$ and $H_0(\mathbf J)$ are smooth. We tabulate these two on $22\times14\times28$ tori with $256^2$ angles each (14 minutes, galpy on 44 cores and the flow on one GPU), interpolate them with quintic splines in $(\sqrt{J_R},\ln L_z,\sqrt{J_z})$, and compute
+\begin{equation}
+W=\sum_{\mathbf k}\frac{H_{\mathbf k}(\mathbf J')}{i\,\mathbf k\cdot\mathbf\Omega(\mathbf J')}\,T\!\left(\frac{|\mathbf k\cdot\mathbf\Omega|}{\Omega_R}\right)e^{i\mathbf k\cdot\boldsymbol\theta},\qquad\mathbf\Omega=\frac{\partial H_0}{\partial\mathbf J'},
+\end{equation}
+and all of its first derivatives in closed form. $T$ rises smoothly from 0 at 0.015 to 1 at 0.045, in place of the sharp cut at 0.05; 4525 harmonics are kept.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\textwidth]{../figs/refmap.pdf}
+\caption{Left: rms energy error on the 128 held-out tori, for the tori of the flow and for those of the refined map. Right: the larger of the $J_R$ and $J_z$ scatter along the 64 orbits, for the flow, for the refinement of Section~\ref{sec:refine} and for the stored map.}\label{fig:refmap}
+\end{figure}
+\begin{itemize}\itemsep0pt
+\item \textbf{Tori.} Because the map now also goes from $(\mathbf J',\boldsymbol\theta')$ to $(\mathbf x,\mathbf v)$, we can measure $H$ on its tori. The energy error on the held-out tori falls from \nmapdHf\ to \nmapdH\ (median; largest \nmapdHmax), a factor of \nmapgain.
+\item \textbf{Orbits.} Medians over the 64 orbits: $\delta J_R/J_R=\nmapJR$, $\delta J_z/J_z=\nmapJz$, $\delta\theta_z=\nmapthz$, against \nRfFAJR, \nRfFAJz\ and \nRfFAthz\ orbit by orbit (Table~\ref{tab:refine}). The table costs a factor of about two in the actions and up to five in the angles ($\delta\theta_\phi$); near the resonances it is as good.
+\item \textbf{Exactness.} $(\mathbf J',\boldsymbol\theta')\to(\mathbf x,\mathbf v)\to(\mathbf J',\boldsymbol\theta')$ returns to \nmapround\ at worst. The symplectic error of (\ref{eq:refmap}) is \nmapsy\ in the median and \nmapsymax\ at worst (finite differences; the largest value falls steeply with the step, which has to be small because $W$ changes quickly across a resonance).
+\end{itemize}

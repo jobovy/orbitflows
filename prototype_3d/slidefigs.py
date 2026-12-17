@@ -12,7 +12,7 @@ SIZE = (5.9, 2.45)
 
 def save(f, n):
     f.savefig(f"slides/{n}.pdf")
-    if n in ("refine", "dials", "discs", "delta"):
+    if n in ("refine", "dials", "discs", "delta", "refmap"):
         f.savefig(f"figs/{n}.pdf")  # also in the write-up
     plt.close(f)
 
@@ -202,7 +202,24 @@ def delta():
     save(f, "delta")
 
 
+def refmap():
+    """the refinement as one stored map: energy on held-out tori, actions along orbits"""
+    d, F = np.load("results/refmap_action_L48W20.npz"), np.load("results/refine_action_L48W20_n256.npz")
+    f, ax = fig(size=(5.9, 2.3))
+    ecdf(ax[0], d["dH flow"], color=BLUE, label="flow")
+    ecdf(ax[0], d["dH refined"], color=ORANGE, label="flow + refinement map")
+    ax[0].set(xscale="log", xlabel=r"rms $\delta H/(E-E_c)$", ylabel="fraction of tori", title="128 held-out tori")
+    ecdf(ax[1], F["before"][:, :2].max(1), color=BLUE, label="flow")
+    ecdf(ax[1], F["refined"][:, :2].max(1), color=MUTED, ls="--", label="refined orbit by orbit")
+    ecdf(ax[1], d["orbits"][:, :2].max(1), color=ORANGE, label="refinement map")
+    ax[1].set(xscale="log", xlabel=r"scatter $\delta J/J$ along the orbit", ylabel="fraction of orbits", title="64 orbits")
+    for a in ax:
+        a.set(ylim=(-0.03, 1.6), yticks=[0, 0.25, 0.5, 0.75, 1])
+        a.legend(loc="upper left")
+    save(f, "refmap")
+
+
 if __name__ == "__main__":
     import sys
-    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs", "delta"):
+    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs", "delta", "refmap"):
         globals()[g]()

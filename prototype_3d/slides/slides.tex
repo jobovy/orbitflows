@@ -118,7 +118,7 @@ On the flow's tori $H$ still has a small ripple in the angles, and we can measur
 \item This is first-order canonical perturbation theory. $H_{\mathbf k}$ comes from a Fourier transform of $H$ on a $256\times256$ grid of angles.
 \item What is left is of \emph{second} order in the ripple, so a better flow pays off twice.
 \item Terms with $|\mathbf k\cdot\mathbf\Omega|<0.05\,\Omega_R$ are left out: these are the resonances.
-\item The same role as the refinement in Section~3.4 of the draft. As coded, it is canonical to first order only, and it goes from $(\mathbf x,\mathbf v)$ to $(\mathbf J,\boldsymbol\theta)$ only.
+\item The same role as the refinement in Section~3.4 of the draft. Written this way it is canonical to first order only; slide~\ref{refmap} makes it exact.
 \end{itemize}
 \end{frame}
 
@@ -131,6 +131,20 @@ toy + refinement & \nRfTAJR & \nRfTAJz & \nRfTAthz\\
 flow, 48 layers (72 layers) & \nActFJR\ (\nBigFJR) & \nActFJz\ (\nBigFJz) & \nActFthz\ (\nBigFthz)\\
 flow, 48 layers + refinement & \nRfFAJR & \nRfFAJz & \nRfFAthz\\\bottomrule
 \end{tabular}\end{center}
+\end{frame}
+
+\begin{frame}{The refinement as a full map: exactly canonical, invertible, stored once}\label{refmap}
+Use $W$ as a generating function of the \emph{old} angles and the \emph{new} actions:\vspace{-2mm}
+\[\mathbf J=\mathbf J'-\frac{\partial W}{\partial\boldsymbol\theta}(\boldsymbol\theta,\mathbf J'),\qquad
+\boldsymbol\theta'=\boldsymbol\theta-\frac{\partial W}{\partial\mathbf J'}(\boldsymbol\theta,\mathbf J')\]
+\vspace{-4mm}
+\begin{center}\includegraphics[width=0.74\textwidth]{refmap.pdf}\end{center}
+\vspace{-3mm}
+\begin{itemize}\itemsep1pt
+\item Canonical whatever the error of $W$. Iterated in both directions: round trip to \nmapround.
+\item $H_{\mathbf k}(\mathbf J)$ and $\mathbf\Omega(\mathbf J)$ are smooth: tabulated once, in 14 minutes.
+\item Energy error on held-out tori: \nmapdHf\ with the flow, \nmapdH\ with the map.
+\end{itemize}
 \end{frame}
 
 \begin{frame}{Near resonances, the refinement helps until orbits are trapped}
@@ -183,7 +197,7 @@ toy from the fit & \nparTtRJR & \nparTtRJz & \nparTtRthz\\\bottomrule
 \begin{frame}{What does not work well yet}
 \begin{itemize}\itemsep6pt
 \item \textbf{The flow alone stays at a few $10^{-4}$} in the actions. Going from 48 to 72 layers barely helps.
-\item \textbf{The refinement is not yet a full map.} It should become an exactly canonical step with an inverse. It also costs a grid of angles for every torus.
+\item \textbf{The stored refinement is for one potential.} For a flow that depends on the disc, we still refine orbit by orbit.
 \item \textbf{Close to the 1:1 and 3:2 resonances} errors stay large, and trapped orbits have no torus of this kind at all.
 \item \textbf{Not done:} fixing the zero point of the angles, to compare with other codes.
 \end{itemize}
@@ -192,7 +206,7 @@ toy from the fit & \nparTtRJR & \nparTtRJz & \nparTtRthz\\\bottomrule
 \begin{frame}{To discuss}
 \begin{enumerate}\itemsep6pt
 \item \textbf{Flow plus refinement as the method for 3D?} A modest flow and a canonical correction do much better than a deeper flow.
-\item \textbf{Can the refinement be learned or stored?} $W(\mathbf J,\boldsymbol\theta)$ is smooth in $\mathbf J$ away from resonances, so it could be tabulated or fitted once.
+\item \textbf{The refinement for many potentials:} fit $H_{\mathbf k}$ in the disc's parameters too, like the toy? Or apply the refinement twice, for higher order?
 \item \textbf{Changing the potential:} the toy can follow it cheaply. Which parameters next: halo, bulge?
 \item \textbf{Trapped orbits:} exclude them from training, or report them separately?
 \item \textbf{The paper:} how much of 3D goes in? The general angle term and the $\phi$ shift could go in Appendix~A now.
