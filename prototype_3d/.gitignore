@@ -7,3 +7,5 @@ __pycache__/
 *.snm
 *.toc
 results/par_*_train.pt
+results/toytable.npz
+results/toytable_nodes.npz

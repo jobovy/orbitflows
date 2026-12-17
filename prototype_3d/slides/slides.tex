@@ -63,7 +63,7 @@ $L_z$ is the momentum conjugate to $\phi$, not an external parameter. If a layer
 \begin{itemize}\itemsep4pt
 \item In closed form for our layers, and not needed during training.
 \item The full 6D map is then symplectic to $10^{-13}$ (automatic differentiation, with galpy v2 as the toy). Without the shift the error is \nActSyN.
-\item Parameters of the \emph{potential} can enter the flow in the same way, and need no shift (slides~\ref{par1d} and~\ref{par3d}).
+\item Parameters of the \emph{potential} can enter the flow in the same way, and need no shift (slides~\ref{par1d}--\ref{table}).
 \end{itemize}
 \end{frame}
 
@@ -164,6 +164,22 @@ single-disc flow + refinement (other orbits) & & \nRfFAJR & \nRfFAJz & \nRfFAthz
 \src{48 layers. Inputs: disc mass and scale length ($\times0.70$--$1.42$), scale height ($\times0.61$--$1.65$). $\delta H$: 128 tori.}
 \end{frame}
 
+\begin{frame}{The toy can follow the disc at almost no cost: \ntabs~s instead of 30~s}\label{table}
+\begin{center}\includegraphics[width=0.7\textwidth]{delta.pdf}\end{center}
+\vspace{-2.5mm}
+\begin{itemize}\itemsep1pt
+\item $\Delta$, $u_0$ and the tori become smooth functions of the disc's parameters, fitted once to toys in \ntabnodes\ discs. Lines: fit. Points: built directly.
+\item Still symplectic, with no new angle term: the disc's parameters are constant along an orbit.
+\item As accurate as a rebuilt toy, and the \emph{same trained flow} works unchanged:
+\end{itemize}
+\vspace{-1mm}
+\begin{center}\footnotesize\begin{tabular}{lccc}\toprule
+flow + refinement, 64 orbits in unseen discs & $\delta J_R/J_R$ & $\delta J_z/J_z$ & rms $\delta\theta_z$ [rad]\\\midrule
+toy rebuilt for each disc & \nparTrRJR & \nparTrRJz & \nparTrRthz\\
+toy from the fit & \nparTtRJR & \nparTtRJz & \nparTtRthz\\\bottomrule
+\end{tabular}\end{center}
+\end{frame}
+
 \begin{frame}{What does not work well yet}
 \begin{itemize}\itemsep6pt
 \item \textbf{The flow alone stays at a few $10^{-4}$} in the actions. Going from 48 to 72 layers barely helps.
@@ -177,7 +193,7 @@ single-disc flow + refinement (other orbits) & & \nRfFAJR & \nRfFAJz & \nRfFAthz
 \begin{enumerate}\itemsep6pt
 \item \textbf{Flow plus refinement as the method for 3D?} A modest flow and a canonical correction do much better than a deeper flow.
 \item \textbf{Can the refinement be learned or stored?} $W(\mathbf J,\boldsymbol\theta)$ is smooth in $\mathbf J$ away from resonances, so it could be tabulated or fitted once.
-\item \textbf{Changing the potential:} rebuild the toy for each one (more accurate), or keep one toy (nothing to compute)? Which parameters next?
+\item \textbf{Changing the potential:} the toy can follow it cheaply. Which parameters next: halo, bulge?
 \item \textbf{Trapped orbits:} exclude them from training, or report them separately?
 \item \textbf{The paper:} how much of 3D goes in? The general angle term and the $\phi$ shift could go in Appendix~A now.
 \end{enumerate}

@@ -51,3 +51,20 @@ single disc, flow, refined ($256^2$) & & \nRfFAJR & \nRfFAJz & \nRfFAthR & \nRfF
 With the rebuilt toy and the refinement, the flow for all discs is as accurate as the flow for one disc (Table~\ref{tab:par3d}). With the fixed toy it is about three times less accurate after the refinement, but needs nothing from galpy for a new disc. Unlike in one dimension, the toy matters here: the fixed toy starts
 from an energy error about ten times larger, and the flow was still improving slowly when we stopped. The median frequency error is at most \nparTfOm\ (fixed) and \nparTrOm\ (rebuilt). Near the 1:1 and 3:2 resonances the refinement does not rescue everything: with either toy, the actions of \nparTfbad\ (fixed) and \nparTrbad\ (rebuilt) of the 64 orbits
 still scatter by more than $10^{-3}$, nearly all of them among the \nparTrnear\ near these resonances. We did not run the independent reference for these orbits, so we cannot say how many of them are trapped.
+
+\subsection{A toy that follows the disc without being rebuilt}\label{sec:table}
+Thirty seconds per potential is too slow for fitting a potential. The toy can instead depend on the disc through $\Delta(\mathbf J,\boldsymbol\mu)$, $u_0(\mathbf J,\boldsymbol\mu)$ and the rest of the St\"ackel model. Giving $\Delta$ and $u_0$ alone would not save much, because most of the time goes into
+computing the tori. But the family is, for one potential, a set of smooth tables over a grid of tori: the actions and $\Delta$, the maps of the two librations (which carry $u_0$), and their first derivatives. We fit every entry of these tables with a polynomial of degree \ntabdeg\ (\ntabterms\ terms) in $\boldsymbol\mu$, using \ntabnodes\ families built
+once in 6 minutes on 44 cores (\texttt{toytable.py}). The tables of a new disc then take \ntabs~s.
+
+\begin{figure}[h]\centering
+\includegraphics[width=0.85\textwidth]{../figs/delta.pdf}
+\caption{Focal length of the toy at $J_R=0.03$, $L_z=1$ as one parameter of the disc is changed. Lines: the fit. Points: families built in that disc.}\label{fig:delta}
+\end{figure}
+The map stays canonical, whatever the error of the fit: at any $\boldsymbol\mu$ the tables define one generating function interpolated in $\mathbf J$. $\boldsymbol\mu$ is constant along an orbit, so it adds nothing to the angles, and the term of Section~\ref{sec:term} still involves only $\partial\boldsymbol\lambda/\partial\mathbf J$. In the 32 unseen discs we find:
+\begin{itemize}\itemsep0pt
+\item a symplectic error of \ntabsy\ (median, finite differences), and an inverse that is exact to \ntabround;
+\item points that differ from those of the directly built families by \ntabdx\ (median; largest \ntabdxmax), and the same energy error, \ntabtoy;
+\item with the flow already trained on rebuilt toys, \emph{not retrained}, and the refinement: $\delta J_R/J_R=\nparTtRJR$, $\delta J_z/J_z=\nparTtRJz$ and $\delta\theta_z=\nparTtRthz$, against \nparTrRJR, \nparTrRJz\ and \nparTrRthz\ with rebuilt toys.
+\end{itemize}
+This makes the fixed toy unnecessary: the accuracy of the rebuilt toy comes at the cost of a fit that is done once. The number of terms grows with the number of parameters (degree \ntabdeg: \ntabterms\ terms for three, 252 for five), and so does the number of families to build.

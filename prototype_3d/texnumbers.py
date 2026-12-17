@@ -64,6 +64,13 @@ for tag, k in (("F", "fixed"), ("M", "matched")):
     for q in ("dJ", "dth"):
         D[f"par{tag}{q}"], D[f"par{tag}{q}max"] = sci(g[q][0]), sci(g[q][1])
 D["parTP"] = str(json.load(open("results/par_fixed_L48W20.json"))["P"])
+t = json.load(open("results/toytable_test.json"))
+D.update(tabs="%.2f" % t["seconds"][0], tabtoy=sci(t["table"][0]), tabtoyb=sci(t["rebuilt"][0]), tabdx=sci(t["dx"][0]), tabdxmax=sci(t["dx"][1]), tabsy=sci(t["sympl"][0]),
+         tabround=sci(t["round"][1], 0), tabnodes=str(t["nodes"]), tabdeg=str(t["deg"]), tabterms=str(t["deg%d" % t["deg"]][0]), tabdD=sci(t["ddial"]))
+g = json.load(open("results/evp_table.json"))
+for v, u in (("toy", "T"), ("flow", "F"), ("refined", "R")):
+    for q, x in zip(("JR", "Jz", "thR", "thp", "thz"), g[f"{v} all"]):
+        D[f"parTt{u}{q}"] = sci(x)
 for tag, k in (("Tf", "fixed"), ("Tr", "rebuilt")):
     g, l = json.load(open(f"results/evp_{k}.json")), json.load(open(f"results/par_{k}_L48W20.json"))["log"][-1]
     h, d = torch.load(f"results/par_{k}_held.pt"), np.load(f"results/evp_{k}.npz")

@@ -1,5 +1,5 @@
 """Orbits in held-out potentials (disc mass, scale length, height) against the
-conditional flow.  Usage: evaluate_params.py rebuilt|fixed CK OUT [grid of the refinement]"""
+conditional flow.  Usage: evaluate_params.py rebuilt|table|fixed CK OUT [grid of the refinement]"""
 import json
 import pickle
 import sys
@@ -15,6 +15,7 @@ from refine import Refine
 from potential import Axi3D
 from symflow import Flow
 from toy import Toy
+from toytable import LamToy, TableToy
 from toy_canonical import symplectic_error
 
 warnings.filterwarnings("ignore")
@@ -23,12 +24,13 @@ torch.set_grad_enabled(False)
 
 class PMap:
     """(J, theta) <-> (R, pR, z, pz, phi) in the potential lam:
-    P_lam^-1 F P_toy tau_toy, the toy rebuilt for lam or fixed at lam = 0"""
+    P_lam^-1 F P_toy tau_toy, the toy rebuilt for lam, taken from the fit in lam
+    (table, see toytable.py), or fixed at lam = 0"""
 
     def __init__(self, kind, lam, ck=None, fam=None):
         self.ax, self.lam = Axi3D(), np.asarray(lam, float)
-        self.tl = self.lam if kind == "rebuilt" else 0 * self.lam  # the toy's potential
-        self.toy = Toy(fam if kind == "rebuilt" else family())
+        self.tl = 0 * self.lam if kind == "fixed" else self.lam  # the toy's potential
+        self.toy = LamToy(fam) if kind == "table" else Toy(fam if kind == "rebuilt" else family())
         self.flow = None if ck is None else Flow.load(torch.load(ck, weights_only=False)["flow"])
 
     def c(self, Lz, lam):
@@ -70,7 +72,8 @@ class PMap:
 if __name__ == "__main__":
     kind, ck, out = sys.argv[1:4]
     NG = int(sys.argv[4]) if len(sys.argv) > 4 else 128
-    h = torch.load(f"results/par_{kind}_held.pt")
+    h = torch.load("results/par_%s_held.pt" % ("fixed" if kind == "fixed" else "rebuilt"))
+    table = TableToy() if kind == "table" else None
     t0 = time.time()
     J, lam, ip = h["J"].numpy(), h["Lz"][:, 1:].numpy(), h["ipot"].numpy()
     rng = np.random.default_rng(3)
@@ -78,7 +81,7 @@ if __name__ == "__main__":
     OK, sy, used, tr = [], [], [], []
     for i in np.unique(ip):
         s = np.flatnonzero(ip == i)[:2]
-        fam = pickle.load(open(f"results/famp_{i}.pkl", "rb")) if kind == "rebuilt" else None
+        fam = pickle.load(open(f"results/famp_{i}.pkl", "rb")) if kind == "rebuilt" else table.fam(lam[s[0]]) if kind == "table" else None
         M, M0 = PMap(kind, lam[s[0]], ck, fam), PMap(kind, lam[s[0]], None, fam)
         Jm, pts = [], []
         for k in s:

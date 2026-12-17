@@ -11,6 +11,7 @@ term of the angle, the Lz lift), the 1D test, the 3D results, and what is left t
 | `run_1d.py` | 1D test of the parameter term |
 | `run_1d_params.py` | 1D, one flow for all disc masses, scale lengths and scale heights |
 | `make_data_params.py`, `evaluate_params.py` | the same in 3D: tori in many discs, tests in unseen discs |
+| `toytable.py` | the toy (Delta, u0, tori) as a smooth function of the disc's parameters, 0.15 s per disc |
 | `refine.py` | first-order canonical refinement after the flow |
 | `train.py`, `evaluate.py`, `reference.py` | 3D training, tests on integrated orbits, independent actions |
 | `backend_demo.py` | the whole 6D map in torch, differentiated |

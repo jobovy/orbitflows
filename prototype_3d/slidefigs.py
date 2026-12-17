@@ -12,7 +12,7 @@ SIZE = (5.9, 2.45)
 
 def save(f, n):
     f.savefig(f"slides/{n}.pdf")
-    if n in ("refine", "dials", "discs"):
+    if n in ("refine", "dials", "discs", "delta"):
         f.savefig(f"figs/{n}.pdf")  # also in the write-up
     plt.close(f)
 
@@ -188,7 +188,21 @@ def discs():
     save(f, "discs")
 
 
+def delta():
+    """the toy's focal length as each parameter of the disc is changed"""
+    d, HP = np.load("results/toytable_test.npz"), (0.35, 0.35, 0.5)
+    f, ax = plt.subplots(1, 3, figsize=(5.9, 2.15), constrained_layout=True, sharey=True)
+    for i, nm in enumerate(("mass", "scale length", "scale height")):
+        for k, c in ((1, ORANGE), (0, INK), (-1, BLUE)):
+            ax[i].semilogx(d["jz"], 8 * d[f"fit{i}{k}"], color=c, lw=1.2)
+            ax[i].semilogx(d["jz"][1::5], 8 * d[f"built{i}{k}"][1::5], "o", ms=4, color=c, mec="white", mew=0.5, label=r"$\times%.2f$" % np.exp(k * HP[i]))
+        ax[i].set(title="disc " + nm, xlabel=r"$J_z$ [$R_0v_0$]", ylim=(2.1, 8.6), yticks=[3, 4, 5, 6])
+        ax[i].legend(loc="upper right", handletextpad=0.1, labelspacing=0.2)
+    ax[0].set_ylabel(r"$\Delta$ [kpc]")
+    save(f, "delta")
+
+
 if __name__ == "__main__":
     import sys
-    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs"):
+    for g in sys.argv[1:] or ("oned", "training", "angles", "orbit", "refine", "resonances", "dials", "discs", "delta"):
         globals()[g]()
